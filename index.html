@@ -674,6 +674,29 @@ const litems = l => l.items.map(t => ({ id: l.id + '-' + lslug(t), t })).filter(
 const lkey = (l, i) => i.id + (l.per !== 'none' ? '@' + periodKey(l.per) : '');
 const lstats = l => { const its = litems(l).filter(i => !(l.book && LS.c[i.id])); return [its.filter(i => LS.c[lkey(l,i)]).length, its.length]; };
 const findList = id => Object.values(LISTS).flat().find(l => l.id === id);
+// A starter set of ticks, applied once per browser (change STARTER_KEY to apply a new set).
+const STARTER_KEY = 'planner-starter-1';
+const STARTER = {
+  todo: ['Answer pending emails'],
+  daily: ['Make the bed', 'Daily tidy'],
+  'c-day': ['Make the bed', 'Wash dishes and wipe counters'],
+  'c-week': ['Do laundry', 'Change bed sheets', 'Empty all trash cans'],
+  'c-month': ['Clean inside the microwave', 'Clean out the fridge'],
+  'c-quarter': ['Declutter closet and donate'],
+  'r-sun': ['Review next week’s calendar', 'Write the grocery list', 'Laundry and put it away'],
+  'g-month': ['Book Pilates classes for the month']
+};
+const STARTER_HABITS = { 'Floss': [0, 1], 'Exercise': [0, 1], 'Read': [0], 'In bed by 9:30 PM': [0] }; // days of this week, 0 = Monday
+(() => {
+  let done = null; try { done = localStorage.getItem(STARTER_KEY); } catch {}
+  if (done) return;
+  for (const [id, texts] of Object.entries(STARTER)) { const l = findList(id); if (!l) continue;
+    for (const t of texts) { const k = lkey(l, { id: l.id + '-' + lslug(t) }); if (!(k in LS.c)) LS.c[k] = 1; } }
+  const wk = mondayOf(today);
+  for (const [h, ds] of Object.entries(STARTER_HABITS)) for (const d of ds) { const day = new Date(+wk + d*DAY);
+    if (day <= today) LS.c['h-' + lslug(h) + '@' + ymd(day)] = 1; }
+  lsave(); try { localStorage.setItem(STARTER_KEY, '1'); } catch {}
+})();
 
 function listCard(l, color = 'var(--accent)'){
   const [d, n] = lstats(l);
