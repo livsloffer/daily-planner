@@ -126,6 +126,32 @@ button,input,select{font:inherit;color:inherit}
 .scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--r)}
 input.pri{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:1rem}
 @media (max-width:620px){.row.li{grid-template-columns:28px minmax(0,1fr) 28px}.row.li .x{grid-row:auto;grid-column:auto}}
+/* 2026 wrapped */
+.wr-hero{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px}
+.wr-big{background:var(--navy);color:var(--bg);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:4px}
+.wr-big b{font-family:var(--f-display);font-size:3.2rem;line-height:1;font-weight:800}
+.wr-big span{font-style:italic;opacity:.85}
+.wr-sec{display:flex;flex-direction:column;gap:14px}
+.wr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.wr-card{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--cc,var(--accent));border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.wr-card .eyebrow{color:var(--cc,var(--accent))}
+.wr-card b{font-family:var(--f-display);font-size:1.7rem;line-height:1.1}
+.wr-card small{color:var(--muted);font-style:italic}
+.wr-callout{background:var(--blush-soft);border-left:4px solid var(--cc,var(--accent));border-radius:var(--r);padding:14px 18px;font-size:1.05rem}
+.wr-callout b{font-family:var(--f-display);font-size:1.2rem}
+.wr-months{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 12px 8px}
+.wr-m{display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end;font-size:.75rem;color:var(--muted)}
+.wr-m i{display:block;width:100%;max-width:30px;border-radius:4px 4px 0 0;background:var(--cc,var(--accent))}
+.wr-m.top{color:var(--ink);font-weight:700}
+.wr-split{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--sunk)}
+.wr-split i{display:block;height:100%}
+.wr-legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.9rem;color:var(--muted)}
+.wr-legend span{display:inline-flex;align-items:center;gap:6px}
+.row.wr-row{grid-template-columns:34px minmax(0,1fr) auto}
+@media (max-width:620px){.row.wr-row{grid-template-columns:34px minmax(0,1fr)}.row.wr-row .pill{grid-column:2;justify-self:start}}
+.wr-tags{display:flex;flex-wrap:wrap;gap:8px}
+.wr-tags span{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.9rem}
+.wr-tags span b{color:var(--cc,var(--accent))}
 /* grade bars */
 .grades{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px}
 .grade{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -807,6 +833,8 @@ function listDoors(){
     + door('cleaning', 'Cleaning schedule', `${wkC[0]}/${wkC[1]}`, 'weekly tasks done', [['Daily', `${dayC[0]}/${dayC[1]}`], ...LISTS.cleaning.slice(2,4).map(l => { const [a,b] = lstats(l); return [l.title, `${a}/${b}`]; })], 'Open cleaning')
     + door('books', 'Books', reading.length, reading.length === 1 ? 'book on the go' : 'books on the go', reading.slice(0,3).map(i => [i.t]), 'Open books')
     + door('reset', 'Weekly reset', `${rs[0]}/${rs[1]}`, 'Sunday reset done', [1,2,3].map(n => LS.v['pri-' + ymd(mondayOf(today)) + '-' + n]).filter(Boolean).map(t => [t]), 'Open weekly reset')
+    + (WR.status === 'idle' && loadWrapped(), door('wrapped', '2026 Wrapped', WR.status === 'ok' ? WR.w.length : '✦', WR.status === 'ok' ? 'workouts this year' : 'your year in review',
+        WR.status === 'ok' ? [['Books finished', WR.b.length], ['New restaurants', WR.r.length], ['Top instructor', (tally(WR.w, x => x.Instructor)[0] || [''])[0]]] : [], 'Open Wrapped'))
     + door('goals', 'Goals', `${gm[0]}/${gm[1]}`, 'of this month’s steps', litems(LISTS.goals[0]).slice(0,3).map(i => [i.t]), 'Open goals');
 }
 document.addEventListener('change', e => {
@@ -833,7 +861,105 @@ document.addEventListener('click', e => {
     for (const i of litems(l)) { const k = lkey(l, i); if (LS.c[k]) { delete LS.c[k]; if (LS.add[l.id]) LS.add[l.id] = LS.add[l.id].filter(o => o.id !== i.id); else LS.rm[i.id] = 1; } } lsave(); render(); }
   else if (act === 'hrm') { LS.v.habits = (LS.v.habits || HABITS).filter(h => h !== b.dataset.v); lsave(); render(); }
 });
-const VIEWS = { home: viewHome, assignments: viewAssignments, travel: viewTravel, todos: viewTodos, cleaning: viewCleaning, books: viewBooks, reset: viewReset, goals: viewGoals };
+/* ---------- 2026 wrapped (from data/wrapped/*.csv) ---------- */
+const WR = { status: 'idle', w: [], b: [], r: [] };
+async function loadWrapped(){
+  WR.status = 'loading';
+  try {
+    const get = async f => { const res = await fetch('data/wrapped/' + f, { cache: 'no-store' }); if (!res.ok) throw new Error(f); return res.text(); };
+    const [w, b, r] = await Promise.all(['workouts.csv', 'books.csv', 'restaurants.csv'].map(get));
+    WR.w = csvRecords(w, 'Date').filter(x => parse(x.Date));
+    WR.b = csvRecords(b, 'Book').filter(x => x.Book);
+    WR.r = csvRecords(r, 'Restaurant').filter(x => x.Restaurant);
+    WR.status = 'ok';
+  } catch { WR.status = 'err'; }
+  render();
+}
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const tally = (arr, f) => { const m = new Map(); for (const x of arr) { const k = f(x); if (k) m.set(k, (m.get(k) || 0) + 1); } return [...m].sort((a, b) => b[1] - a[1]); };
+const plural = (n, w, pl = w + 's') => `${n} ${n === 1 ? w : pl}`;
+const wcard = (eyebrow, big, small, cc) => `<div class="wr-card" ${cc ? `style="--cc:${cc}"` : ''}><span class="eyebrow">${esc(eyebrow)}</span><b>${esc(big)}</b>${small ? `<small>${esc(small)}</small>` : ''}</div>`;
+const monthBars = (counts, cc) => { const max = Math.max(...counts, 1), top = counts.indexOf(max);
+  return `<div class="wr-months" style="--cc:${cc}" role="img" aria-label="Count by month: ${counts.map((n, i) => MONTHS[i].slice(0,3) + ' ' + n).join(', ')}">${counts.map((n, i) => `<div class="wr-m ${i === top ? 'top' : ''}"><span>${n || ''}</span><i style="height:${Math.round(n / max * 100)}%"></i><span>${MONTHS[i][0]}</span></div>`).join('')}</div>`; };
+function viewWrapped(){
+  if (WR.status === 'idle') loadWrapped();
+  const head = `${bar('')}<header style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">January – December</span><h1>Your 2026, Wrapped</h1></header>`;
+  if (WR.status !== 'ok') return head + `<div class="empty">${WR.status === 'err' ? 'Couldn’t load the Wrapped data. Reload to try again.' : 'Wrapping up your year…'}</div>`;
+  const W = WR.w, B = WR.b, R = WR.r;
+  // workouts
+  const dates = W.map(x => parse(x.Date)), days = [...new Set(dates.map(d => +d))].sort((a, b) => a - b);
+  let streak = 1, best = 1, bestEnd = days[0];
+  for (let i = 1; i < days.length; i++) { streak = Math.round((days[i] - days[i-1]) / DAY) === 1 ? streak + 1 : 1; if (streak > best) { best = streak; bestEnd = days[i]; } }
+  const wMonths = MONTHS.map((_, i) => dates.filter(d => d.getMonth() === i).length), wTopM = wMonths.indexOf(Math.max(...wMonths));
+  const cls = tally(W, x => x.Class), studios = tally(W, x => x.Studio), coaches = tally(W, x => x.Instructor), apps = tally(W, x => x.Apparatus), times = tally(W, x => x.Time);
+  const dows = tally(dates, d => d.toLocaleDateString('en-US', { weekday: 'long' }));
+  const doubles = dates.length - days.length;
+  const away = tally(W.filter(x => x.Location && !/Austin/i.test(x.Location)), x => x.Location);
+  const pil = (cls.find(c => c[0] === 'Pilates') || [0, 0])[1], yog = (cls.find(c => c[0] === 'Yoga') || [0, 0])[1];
+  const homeStart = studios[0] && dates.filter((d, i) => W[i].Studio === studios[0][0] && /Austin/i.test(W[i].Location)).sort((a, b) => a - b)[0];
+  const early = W.filter(x => /AM$/i.test(x.Time) && parseInt(x.Time) < 7).length;
+  // books
+  const bOrder = B.slice().sort((a, b) => MONTHS.indexOf(a.Month) - MONTHS.indexOf(b.Month));
+  const bMonths = MONTHS.map(m => B.filter(x => x.Month === m).length), bTopM = bMonths.indexOf(Math.max(...bMonths));
+  const genres = tally(B, x => x.Genre), authors = tally(B, x => x.Author);
+  const hp = B.filter(x => /Harry Potter/i.test(x.Book));
+  // restaurants
+  const cuis = tally(R, x => x.Cuisine), cities = tally(R, x => x.Location);
+  const rMonths = MONTHS.map(m => R.filter(x => x['First Visit'] === m).length), rMax = Math.max(...rMonths);
+  const rTop = MONTHS.filter((m, i) => rMonths[i] === rMax);
+  const listJoin = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a.at(-1);
+  return head + `
+  <div class="wr-hero">
+    <div class="wr-big"><b>${W.length}</b><span>workouts on ${days.length} days</span></div>
+    <div class="wr-big" style="background:var(--c-chemistry)"><b>${B.length}</b><span>books finished</span></div>
+    <div class="wr-big" style="background:var(--c-anatomy)"><b>${R.length}</b><span>new restaurants</span></div>
+  </div>
+
+  <section class="wr-sec" style="--cc:var(--c-microbiology)">
+    <h2 style="font-size:1.9rem">Workouts</h2>
+    <div class="wr-callout" style="--cc:var(--c-microbiology)">You moved <b>${W.length} times</b> this year — <b>${pil} Pilates</b> and <b>${yog} yoga</b> classes${homeStart ? `. You found your home studio, ${esc(studios[0][0])}, in ${esc(MONTHS[homeStart.getMonth()])} and went ${studios[0][1]} times` : ''}. ${esc(MONTHS[wTopM])} was your biggest month with <b>${wMonths[wTopM]} classes</b>.</div>
+    <div class="wr-split" aria-hidden="true"><i style="width:${pil / W.length * 100}%;background:var(--c-microbiology)"></i><i style="width:${yog / W.length * 100}%;background:var(--blush)"></i></div>
+    <div class="wr-legend"><span><span class="dot" style="--cc:var(--c-microbiology)"></span>Pilates ${pil}</span><span><span class="dot" style="--cc:var(--blush)"></span>Yoga ${yog}</span></div>
+    ${monthBars(wMonths, 'var(--c-microbiology)')}
+    <div class="wr-cards">
+      ${studios[0] ? wcard('Home studio', studios[0][0], `${studios[0][1]} classes · ${plural(studios.length, 'studio')} in all`, 'var(--c-microbiology)') : ''}
+      ${coaches[0] ? wcard('Top instructor', coaches[0][0], `${coaches[0][1]} classes together${coaches[1] ? ` · then ${coaches[1][0]} (${coaches[1][1]})` : ''}`, 'var(--c-microbiology)') : ''}
+      ${apps[0] ? wcard('Favorite apparatus', apps[0][0], `${apps[0][1]} sessions · then ${apps.slice(1, 3).map(a => `${a[0]} (${a[1]})`).join(', ')}`, 'var(--c-microbiology)') : ''}
+      ${times[0] ? wcard('Go-to class time', times[0][0], `${times[0][1]} classes${early > times[0][1] ? ` · ${early} before 7 AM` : ''}`, 'var(--c-microbiology)') : ''}
+      ${dows[0] ? wcard('Favorite day', dows[0][0] + 's', `${dows[0][1]} classes`, 'var(--c-microbiology)') : ''}
+      ${wcard('Longest streak', plural(best, 'day') + ' in a row', `ended ${fmt(new Date(bestEnd), { month: 'short', day: 'numeric' })}`, 'var(--c-microbiology)')}
+      ${doubles ? wcard('Double days', plural(doubles, 'day'), 'two classes in one day', 'var(--c-microbiology)') : ''}
+      ${away[0] ? wcard('Furthest from home', away[0][0].split(',')[0], `${plural(away[0][1], 'class', 'classes')} in ${away[0][0].split(',').slice(1).join(',').trim() || away[0][0]}`, 'var(--c-microbiology)') : ''}
+    </div>
+  </section>
+
+  <section class="wr-sec" style="--cc:var(--c-chemistry)">
+    <h2 style="font-size:1.9rem">Books</h2>
+    <div class="wr-callout" style="--cc:var(--c-chemistry)">You finished <b>${B.length} books</b>${hp.length >= 7 ? ` — including <b>the entire Harry Potter series</b>, one book a month from ${esc(hp.slice().sort((a,b) => MONTHS.indexOf(a.Month) - MONTHS.indexOf(b.Month))[0].Month)} to ${esc(hp.slice().sort((a,b) => MONTHS.indexOf(b.Month) - MONTHS.indexOf(a.Month))[0].Month)}` : ''}. ${esc(MONTHS[bTopM])} was your biggest reading month with <b>${bMonths[bTopM]} books</b>.</div>
+    <div class="wr-cards">
+      ${genres[0] ? wcard('Top genre', genres[0][0], `${genres[0][1]} of ${B.length} books · ${plural(genres.length, 'genre')} in all`, 'var(--c-chemistry)') : ''}
+      ${authors[0] ? wcard('Most-read author', authors[0][0], plural(authors[0][1], 'book'), 'var(--c-chemistry)') : ''}
+      ${wcard('Beyond Hogwarts', plural(B.length - hp.length, 'book'), listJoin(tally(B.filter(x => !hp.includes(x)), x => x.Genre).map(g => g[0].toLowerCase())), 'var(--c-chemistry)')}
+    </div>
+    ${monthBars(bMonths, 'var(--c-chemistry)')}
+    <div class="rows">${bOrder.map(x => `<div class="row wr-row" style="--cc:var(--c-chemistry)"><span class="mono muted" style="font-size:.8rem">${esc(x.Month.slice(0,3))}</span><span class="title">${esc(x.Book)} <span class="muted" style="font-weight:400;font-style:italic">· ${esc(x.Author)}</span></span><span class="pill" style="background:var(--sunk);color:var(--muted)">${esc(x.Genre)}</span></div>`).join('')}</div>
+  </section>
+
+  <section class="wr-sec" style="--cc:var(--c-anatomy)">
+    <h2 style="font-size:1.9rem">Restaurants</h2>
+    <div class="wr-callout" style="--cc:var(--c-anatomy)">You tried <b>${R.length} new restaurants</b> across <b>${plural(cuis.length, 'cuisine')}</b>. ${cuis[0] ? `<b>${esc(cuis[0][0])}</b> was your go-to with ${cuis[0][1]} new spots${cuis[1] ? `, with ${esc(cuis[1][0].toLowerCase())} close behind at ${cuis[1][1]}` : ''}.` : ''}</div>
+    <div class="wr-cards">
+      ${cuis[0] ? wcard('Top cuisine', cuis[0][0], `${cuis[0][1]} new spots`, 'var(--c-anatomy)') : ''}
+      ${wcard('Biggest food month' + (rTop.length > 1 ? 's' : ''), listJoin(rTop.map(m => m.slice(0, 3))), `${rMax} new spots${rTop.length > 1 ? ' each' : ''}`, 'var(--c-anatomy)')}
+      ${cities.map(c => wcard(c[0], plural(c[1], 'restaurant'), R.filter(x => x.Location === c[0]).slice(0, 3).map(x => x.Restaurant).join(', ') + (c[1] > 3 ? '…' : ''), 'var(--c-anatomy)')).join('')}
+      ${R.length ? wcard('Newest find', R.at(-1).Restaurant, `${R.at(-1).Cuisine} · ${R.at(-1)['First Visit']}`, 'var(--c-anatomy)') : ''}
+    </div>
+    <div class="wr-tags" style="--cc:var(--c-anatomy)">${cuis.map(c => `<span>${esc(c[0])} <b>${c[1]}</b></span>`).join('')}</div>
+    <div class="rows">${MONTHS.flatMap(m => R.filter(x => x['First Visit'] === m)).map(x => `<div class="row wr-row" style="--cc:var(--c-anatomy)"><span class="mono muted" style="font-size:.8rem">${esc(x['First Visit'].slice(0,3))}</span><span class="title">${esc(x.Restaurant)} <span class="muted" style="font-weight:400;font-style:italic">· ${esc(x.Location)}</span></span><span class="pill" style="background:var(--sunk);color:var(--muted)">${esc(x.Cuisine)}</span></div>`).join('')}</div>
+  </section>
+  <p class="muted" style="font-style:italic;margin:0">Built from the Wrapped CSVs in data/wrapped. Update those files and this page updates with them.</p>`;
+}
+const VIEWS = { home: viewHome, assignments: viewAssignments, travel: viewTravel, todos: viewTodos, wrapped: viewWrapped, cleaning: viewCleaning, books: viewBooks, reset: viewReset, goals: viewGoals };
 let pending = false;
 function currentView(){ const h = (location.hash || '').slice(1); return VIEWS[h] ? h : 'home'; }
 function render(){
