@@ -170,6 +170,52 @@ input.pri{flex:1;min-width:0;padding:6px 10px;border:1px solid var(--line);borde
 .wr-tags{display:flex;flex-wrap:wrap;gap:8px}
 .wr-tags span{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 12px;font-size:.9rem}
 .wr-tags span b{color:var(--cc,var(--accent))}
+
+/* wrapped: extra charts */
+.wr-chart{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.wr-chart h3{font-size:1.25rem;font-weight:700}
+.wr-chart .sub{color:var(--muted);font-style:italic;font-size:.92rem;margin-top:-6px}
+.wr-duo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:12px}
+.wr-cal-scroll{overflow-x:auto}
+.wr-cal{display:grid;grid-template-rows:auto repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:minmax(9px,1fr);gap:3px;min-width:560px}
+.wr-cal i{display:block;aspect-ratio:1;border-radius:2px;background:var(--sunk)}
+.wr-cal i.l1{background:color-mix(in srgb,var(--cc) 50%,var(--surface))}
+.wr-cal i.l2{background:var(--cc)}
+.wr-cal i.out{background:transparent}
+.wr-cal .mo{font-size:.7rem;color:var(--muted);white-space:nowrap;line-height:1;height:12px;overflow:visible}
+.wr-key{display:flex;align-items:center;gap:4px;font-size:.8rem;color:var(--muted);justify-content:flex-end}
+.wr-key i{width:11px;height:11px;border-radius:2px;display:inline-block;background:var(--sunk)}
+.wr-svg{width:100%;height:auto;display:block;overflow:visible}
+.wr-svg text{font-family:var(--f-body);fill:var(--muted);font-size:12px}
+.wr-svg .grid{stroke:var(--line);stroke-width:1}
+.wr-hb{display:grid;grid-template-columns:minmax(80px,auto) minmax(0,1fr) 2.2em;gap:6px 10px;align-items:center;font-size:.95rem}
+.wr-hb .t{background:var(--sunk);border-radius:0 4px 4px 0;height:12px}
+.wr-hb .t i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--cc,var(--accent))}
+.wr-hb .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--muted)}
+.wr-bub{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:end;gap:4px;text-align:center;font-size:.85rem;color:var(--muted)}
+.wr-bub div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.wr-bub i{display:block;border-radius:50%;background:var(--cc);border:2px solid var(--surface)}
+.wr-bub b{color:var(--ink);font-weight:600}
+.wr-shelf-scroll{overflow-x:auto;padding-bottom:4px}
+.wr-shelf{display:flex;align-items:flex-end;gap:4px;min-width:max-content;border-bottom:6px solid var(--gold);padding:0 6px}
+.wr-spine{writing-mode:vertical-rl;transform:rotate(180deg);font-family:var(--f-display);font-weight:700;font-size:.85rem;line-height:1.1;padding:10px 6px;border-radius:3px 3px 0 0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;box-shadow:inset -3px 0 0 rgba(0,0,0,.12)}
+.wr-spine.hp{background:var(--c-chemistry);color:var(--surface)}
+.wr-spine.ot{background:var(--blush);color:#14284B}
+.wr-shelf-mo{display:flex;gap:4px;padding:0 6px;min-width:max-content}
+.wr-shelf-mo span{font-size:.7rem;color:var(--muted);text-align:center}
+.wr-stack{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px;align-items:end;text-align:center;font-size:.75rem;color:var(--muted)}
+.wr-stack div{display:flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.wr-stack i{display:block;width:min(18px,100%);aspect-ratio:1;border-radius:50%;border:2px solid var(--cc);background:transparent;cursor:default}
+.wr-stack i.f{background:var(--cc)}
+.wr-stack span{padding-top:2px}
+.wr-sw{display:inline-block;width:11px;height:11px;border-radius:50%;border:2px solid var(--cc)}
+.wr-sw.f{background:var(--cc)}
+.wr-tbl summary{cursor:pointer;color:var(--muted);font-style:italic;font-size:.92rem}
+.wr-tbl table{border-collapse:collapse;font-size:.9rem;margin-top:6px}
+.wr-tbl td,.wr-tbl th{padding:2px 10px;border-bottom:1px solid var(--line);text-align:left}
+.wr-tbl td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+#wr-tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 10px;border-radius:6px;font-size:.88rem;line-height:1.3;max-width:240px;opacity:0;transition:opacity .1s;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+#wr-tip.on{opacity:1}
 /* grade bars */
 .grades{display:grid;grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));gap:12px}
 .grade{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:8px}
@@ -812,6 +858,99 @@ const plural = (n, w, pl = w + 's') => `${n} ${n === 1 ? w : pl}`;
 const wcard = (eyebrow, big, small, cc) => `<div class="wr-card" ${cc ? `style="--cc:${cc}"` : ''}><span class="eyebrow">${esc(eyebrow)}</span><b>${esc(big)}</b>${small ? `<small>${esc(small)}</small>` : ''}</div>`;
 const monthBars = (counts, cc) => { const max = Math.max(...counts, 1), top = counts.indexOf(max);
   return `<div class="wr-months" style="--cc:${cc}" role="img" aria-label="Count by month: ${counts.map((n, i) => MONTHS[i].slice(0,3) + ' ' + n).join(', ')}">${counts.map((n, i) => `<div class="wr-m ${i === top ? 'top' : ''}"><span>${n || ''}</span><i style="height:${Math.round(n / max * 100)}%"></i><span>${MONTHS[i][0]}</span></div>`).join('')}</div>`; };
+
+/* wrapped chart helpers */
+const wrTbl = (label, rows) => `<details class="wr-tbl"><summary>${esc(label)}</summary><table>${rows.map(r => `<tr><td>${esc(r[0])}</td><td>${esc(String(r[1]))}</td></tr>`).join('')}</table></details>`;
+const wrChart = (title, sub, body) => `<div class="wr-chart"><h3>${esc(title)}</h3>${sub ? `<div class="sub">${sub}</div>` : ''}${body}</div>`;
+const hbars = (list, cc, n = 6) => { const top = list.slice(0, n), max = Math.max(1, ...top.map(x => x[1]));
+  return `<div class="wr-hb" style="--cc:${cc}">${top.map(([k, v]) => `<span>${esc(k)}</span><span class="t" data-tip="${esc(k)}: ${v}"><i style="width:${v / max * 100}%"></i></span><span class="n">${v}</span>`).join('')}</div>`; };
+function calHeat(dates, cc){
+  const count = new Map(); for (const d of dates) { const k = +new Date(d.getFullYear(), d.getMonth(), d.getDate()); count.set(k, (count.get(k) || 0) + 1); }
+  const y = dates.length ? dates[0].getFullYear() : new Date().getFullYear();
+  const jan1 = new Date(y, 0, 1), start = new Date(y, 0, 1 - jan1.getDay()), end = new Date(y, 11, 31);
+  let html = '', cur = new Date(start), lastMo = -1;
+  while (cur <= end) {
+    const wk = []; let label = '';
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() + i);
+      if (d.getFullYear() === y && d.getDate() <= 7 && d.getMonth() !== lastMo && i === 0) { label = MONTHS[d.getMonth()].slice(0, 3); lastMo = d.getMonth(); }
+      if (d.getFullYear() !== y) { wk.push('<i class="out"></i>'); continue; }
+      const n = count.get(+d) || 0, when = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+      wk.push(`<i class="${n >= 2 ? 'l2' : n ? 'l1' : ''}" data-tip="${when}: ${n ? plural(n, 'class', 'classes') : 'rest day'}"></i>`);
+    }
+    html += `<span class="mo">${label}</span>` + wk.join('');
+    cur.setDate(cur.getDate() + 7);
+  }
+  return `<div class="wr-cal-scroll"><div class="wr-cal" style="--cc:${cc}" role="img" aria-label="Calendar of workout days in ${y}">${html}</div></div>
+    <div class="wr-key" style="--cc:${cc}">Rest <i></i><i style="background:color-mix(in srgb,${cc} 50%,var(--surface))"></i><i style="background:${cc}"></i> 2 classes</div>`;
+}
+function cumLine(dates, cc){
+  const y = dates.length ? dates[0].getFullYear() : 2026, start = +new Date(y, 0, 1), nDays = Math.round((+new Date(y + 1, 0, 1) - start) / DAY);
+  const per = new Array(nDays).fill(0); for (const d of dates) { const i = Math.round((+new Date(d.getFullYear(), d.getMonth(), d.getDate()) - start) / DAY); if (i >= 0 && i < nDays) per[i]++; }
+  let run = 0; const cum = per.map(v => run += v);
+  const today = new Date(), lastIdx = today.getFullYear() === y ? Math.min(nDays - 1, Math.round((+new Date(y, today.getMonth(), today.getDate()) - start) / DAY)) : nDays - 1;
+  const Wd = 600, H = 190, L = 34, Rr = 40, T = 10, Bt = 24, max = Math.max(10, Math.ceil(run / 50) * 50);
+  const X = i => L + i / (nDays - 1) * (Wd - L - Rr), Yv = v => T + (1 - v / max) * (H - T - Bt);
+  const pts = cum.slice(0, lastIdx + 1).map((v, i) => `${X(i).toFixed(1)},${Yv(v).toFixed(1)}`);
+  const grid = [0, max / 2, max].map(v => `<line class="grid" x1="${L}" x2="${Wd - Rr}" y1="${Yv(v)}" y2="${Yv(v)}"/><text x="${L - 6}" y="${Yv(v) + 4}" text-anchor="end">${v}</text>`).join('');
+  const months = MONTHS.map((m, i) => { const di = Math.round((+new Date(y, i, 1) - start) / DAY); return `<text x="${X(di)}" y="${H - 6}">${m[0]}</text>`; }).join('');
+  const data = JSON.stringify(cum.slice(0, lastIdx + 1));
+  return `<svg class="wr-svg wr-cum" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Running total of workouts through the year, ending at ${run}" data-cum='${data}' data-y="${y}" data-l="${L}" data-w="${Wd - L - Rr}" data-n="${nDays}" data-t="${T}" data-h="${H - T - Bt}" data-max="${max}">
+    ${grid}${months}
+    <polygon points="${X(0)},${Yv(0)} ${pts.join(' ')} ${X(lastIdx)},${Yv(0)}" fill="${cc}" opacity=".12"/>
+    <polyline points="${pts.join(' ')}" fill="none" stroke="${cc}" stroke-width="2" stroke-linejoin="round"/>
+    <circle cx="${X(lastIdx)}" cy="${Yv(run)}" r="4" fill="${cc}" stroke="var(--surface)" stroke-width="2"/>
+    <text x="${X(lastIdx) + 8}" y="${Yv(run) + 4}" style="fill:var(--ink);font-weight:700">${run}</text>
+    <line class="xh" x1="0" x2="0" y1="${T}" y2="${H - Bt}" stroke="var(--muted)" stroke-dasharray="3 3" visibility="hidden"/>
+    <circle class="xd" r="4" fill="${cc}" stroke="var(--surface)" stroke-width="2" visibility="hidden"/>
+    <rect x="${L}" y="${T}" width="${Wd - L - Rr}" height="${H - T - Bt}" fill="transparent"/>
+  </svg>`;
+}
+function hourLolli(times, cc){
+  const hr = t => { const m = /^(\d+):?(\d*)\s*(AM|PM)$/i.exec((t || '').trim()); if (!m) return null; let h = +m[1] % 12; if (/PM/i.test(m[3])) h += 12; return h; };
+  const hs = times.map(hr).filter(h => h != null); if (!hs.length) return '';
+  const lo = Math.min(...hs), hi = Math.max(...hs), c = {}; hs.forEach(h => c[h] = (c[h] || 0) + 1);
+  const n = hi - lo + 1, Wd = 340, H = 160, Bt = 22, T = 16, step = Wd / n, max = Math.max(...Object.values(c));
+  const lab = h => (h % 12 || 12) + (h < 12 ? 'a' : 'p');
+  let g = '';
+  for (let h = lo; h <= hi; h++) { const v = c[h] || 0, x = (h - lo + .5) * step, y = T + (1 - v / max) * (H - T - Bt);
+    g += `<g data-tip="${lab(h).replace('a',' AM').replace('p',' PM')} hour: ${plural(v, 'class', 'classes')}"><rect x="${x - step / 2}" y="0" width="${step}" height="${H}" fill="transparent"/>${v ? `<line x1="${x}" x2="${x}" y1="${H - Bt}" y2="${y}" stroke="${cc}" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="${cc}" stroke="var(--surface)" stroke-width="2"/>${v === max ? `<text x="${x}" y="${y - 9}" text-anchor="middle" style="fill:var(--ink);font-weight:700">${v}</text>` : ''}` : ''}<text x="${x}" y="${H - 6}" text-anchor="middle">${lab(h)}</text></g>`; }
+  return `<svg class="wr-svg" viewBox="0 0 ${Wd} ${H}" role="img" aria-label="Classes by start hour">${`<line class="grid" x1="0" x2="${Wd}" y1="${H - Bt}" y2="${H - Bt}"/>`}${g}</svg>`;
+}
+function dayBubbles(dates, cc){
+  const names = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'], c = names.map((_, i) => dates.filter(d => d.getDay() === i).length), max = Math.max(1, ...c);
+  return `<div class="wr-bub" style="--cc:${cc}" role="img" aria-label="Classes by weekday: ${names.map((n, i) => n + ' ' + c[i]).join(', ')}">${names.map((n, i) => { const sz = Math.round(Math.sqrt(c[i] / max) * 52) + 6;
+    return `<div data-tip="${n}: ${plural(c[i], 'class', 'classes')}"><b>${c[i]}</b><i style="width:${sz}px;height:${sz}px"></i><span>${n}</span></div>`; }).join('')}</div>`;
+}
+function shelf(books){
+  return `<div class="wr-shelf-scroll"><div class="wr-shelf" role="img" aria-label="Books in the order you read them">${books.map(b => { const hp = /Harry Potter/i.test(b.Book), h = 150 + (b.Book.length % 5) * 10;
+    return `<div class="wr-spine ${hp ? 'hp' : 'ot'}" style="height:${h}px;width:${hp ? 34 : 38}px" data-tip="${esc(b.Book)} · ${esc(b.Author)} · ${esc(b.Genre)} · ${esc(b.Month)}">${esc(b.Book.replace(/^Harry Potter &(amp;)? The /i, ''))}</div>`; }).join('')}</div>
+    <div class="wr-shelf-mo">${books.map(b => `<span style="width:${/Harry Potter/i.test(b.Book) ? 34 : 38}px">${esc(b.Month.slice(0, 3))}</span>`).join('')}</div></div>
+    <div class="wr-legend"><span><span class="dot" style="--cc:var(--c-chemistry)"></span>Harry Potter series</span><span><span class="dot" style="--cc:var(--blush)"></span>Everything else</span></div>`;
+}
+function dotStack(R, topCuisine, cc){
+  return `<div class="wr-stack" style="--cc:${cc}" role="img" aria-label="New restaurants by month">${MONTHS.map(m => { const xs = R.filter(x => x['First Visit'] === m);
+    return `<div>${`<span>${m[0]}</span>`}${xs.map(x => `<i class="${x.Cuisine === topCuisine ? 'f' : ''}" data-tip="${esc(x.Restaurant)} · ${esc(x.Cuisine)} · ${esc(x.Location)}"></i>`).join('')}</div>`; }).join('')}</div>
+    <div class="wr-legend" style="--cc:${cc}"><span><span class="wr-sw f"></span>${esc(topCuisine)}</span><span><span class="wr-sw"></span>Other cuisines</span></div>`;
+}
+(() => {
+  const tip = document.createElement('div'); tip.id = 'wr-tip'; tip.setAttribute('aria-hidden', 'true'); document.body.appendChild(tip);
+  const place = e => { const w = tip.offsetWidth, h = tip.offsetHeight; let x = e.clientX + 14, y = e.clientY - h - 12; if (x + w > innerWidth - 8) x = e.clientX - w - 14; if (y < 8) y = e.clientY + 18; tip.style.left = x + 'px'; tip.style.top = y + 'px'; };
+  const show = (txt, e) => { tip.textContent = txt; tip.classList.add('on'); place(e); };
+  const hide = () => tip.classList.remove('on');
+  document.addEventListener('pointermove', e => {
+    const cum = e.target.closest?.('.wr-cum');
+    if (cum) { const r = cum.getBoundingClientRect(), vb = cum.viewBox.baseVal, sx = vb.width / r.width, px = (e.clientX - r.left) * sx;
+      const L = +cum.dataset.l, Wp = +cum.dataset.w, n = +cum.dataset.n, data = JSON.parse(cum.dataset.cum), T = +cum.dataset.t, Hp = +cum.dataset.h, max = +cum.dataset.max;
+      const i = Math.max(0, Math.min(data.length - 1, Math.round((px - L) / Wp * (n - 1)))), x = L + i / (n - 1) * Wp, y = T + (1 - data[i] / max) * Hp;
+      const xh = cum.querySelector('.xh'), xd = cum.querySelector('.xd');
+      xh.setAttribute('x1', x); xh.setAttribute('x2', x); xh.setAttribute('visibility', 'visible'); xd.setAttribute('cx', x); xd.setAttribute('cy', y); xd.setAttribute('visibility', 'visible');
+      const d = new Date(+cum.dataset.y, 0, 1 + i); show(`${d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}: ${data[i]} workouts so far`, e); return; }
+    document.querySelectorAll('.wr-cum .xh, .wr-cum .xd').forEach(el => el.setAttribute('visibility', 'hidden'));
+    const t = e.target.closest?.('[data-tip]'); if (t) show(t.dataset.tip, e); else hide();
+  }, { passive: true });
+  document.addEventListener('pointerleave', hide); window.addEventListener('scroll', hide, { passive: true });
+})();
 function viewWrapped(){
   if (WR.status === 'idle') loadWrapped();
   const head = `${bar('')}<header style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">January – December</span><h1>Your 2026, Wrapped</h1></header>`;
@@ -851,7 +990,8 @@ function viewWrapped(){
     <div class="wr-callout" style="--cc:var(--c-microbiology)">You moved <b>${W.length} times</b> this year — <b>${pil} Pilates</b> and <b>${yog} yoga</b> classes${homeStart ? `. You found your home studio, ${esc(studios[0][0])}, in ${esc(MONTHS[homeStart.getMonth()])} and went ${studios[0][1]} times` : ''}. ${esc(MONTHS[wTopM])} was your biggest month with <b>${wMonths[wTopM]} classes</b>.</div>
     <div class="wr-split" aria-hidden="true"><i style="width:${pil / W.length * 100}%;background:var(--c-microbiology)"></i><i style="width:${yog / W.length * 100}%;background:var(--blush)"></i></div>
     <div class="wr-legend"><span><span class="dot" style="--cc:var(--c-microbiology)"></span>Pilates ${pil}</span><span><span class="dot" style="--cc:var(--blush)"></span>Yoga ${yog}</span></div>
-    ${monthBars(wMonths, 'var(--c-microbiology)')}
+    ${wrChart('Every workout day', `${days.length} days moved · hover a square for the date`, calHeat(dates, 'var(--c-microbiology)'))}
+    ${wrChart('Running total', 'How the year added up, day by day', cumLine(dates, 'var(--c-microbiology)'))}
     <div class="wr-cards">
       ${studios[0] ? wcard('Home studio', studios[0][0], `${studios[0][1]} classes · ${plural(studios.length, 'studio')} in all`, 'var(--c-microbiology)') : ''}
       ${coaches[0] ? wcard('Top instructor', coaches[0][0], `${coaches[0][1]} classes together${coaches[1] ? ` · then ${coaches[1][0]} (${coaches[1][1]})` : ''}`, 'var(--c-microbiology)') : ''}
@@ -862,6 +1002,13 @@ function viewWrapped(){
       ${doubles ? wcard('Double days', plural(doubles, 'day'), 'two classes in one day', 'var(--c-microbiology)') : ''}
       ${away[0] ? wcard('Furthest from home', away[0][0].split(',')[0], `${plural(away[0][1], 'class', 'classes')} in ${away[0][0].split(',').slice(1).join(',').trim() || away[0][0]}`, 'var(--c-microbiology)') : ''}
     </div>
+    <div class="wr-duo">
+      ${wrChart('When you showed up', 'Classes by start time', hourLolli(W.map(x => x.Time), 'var(--c-microbiology)'))}
+      ${wrChart('Your week', 'Bigger circle, more classes', dayBubbles(dates, 'var(--c-microbiology)'))}
+      ${apps.length ? wrChart('Apparatus', 'Pilates sessions by equipment', hbars(apps, 'var(--c-microbiology)')) : ''}
+      ${coaches.length ? wrChart('Instructors', 'Classes with each teacher', hbars(coaches, 'var(--c-microbiology)')) : ''}
+    </div>
+    ${wrTbl('Workouts by month', MONTHS.map((m, i) => [m, wMonths[i]]))}
   </section>
 
   <section class="wr-sec" style="--cc:var(--c-chemistry)">
@@ -872,7 +1019,8 @@ function viewWrapped(){
       ${authors[0] ? wcard('Most-read author', authors[0][0], plural(authors[0][1], 'book'), 'var(--c-chemistry)') : ''}
       ${wcard('Beyond Hogwarts', plural(B.length - hp.length, 'book'), listJoin(tally(B.filter(x => !hp.includes(x)), x => x.Genre).map(g => g[0].toLowerCase())), 'var(--c-chemistry)')}
     </div>
-    ${monthBars(bMonths, 'var(--c-chemistry)')}
+    ${wrChart('Your 2026 bookshelf', 'In the order you read them · hover a spine for details', shelf(bOrder))}
+    ${wrChart('Genres', `${plural(genres.length, 'genre')} this year`, hbars(genres, 'var(--c-chemistry)', 8))}
     <div class="rows">${bOrder.map(x => `<div class="row wr-row" style="--cc:var(--c-chemistry)"><span class="mono muted" style="font-size:.8rem">${esc(x.Month.slice(0,3))}</span><span class="title">${esc(x.Book)} <span class="muted" style="font-weight:400;font-style:italic">· ${esc(x.Author)}</span></span><span class="pill" style="background:var(--sunk);color:var(--muted)">${esc(x.Genre)}</span></div>`).join('')}</div>
   </section>
 
@@ -885,7 +1033,12 @@ function viewWrapped(){
       ${cities.map(c => wcard(c[0], plural(c[1], 'restaurant'), R.filter(x => x.Location === c[0]).slice(0, 3).map(x => x.Restaurant).join(', ') + (c[1] > 3 ? '…' : ''), 'var(--c-anatomy)')).join('')}
       ${R.length ? wcard('Newest find', R.at(-1).Restaurant, `${R.at(-1).Cuisine} · ${R.at(-1)['First Visit']}`, 'var(--c-anatomy)') : ''}
     </div>
-    <div class="wr-tags" style="--cc:var(--c-anatomy)">${cuis.map(c => `<span>${esc(c[0])} <b>${c[1]}</b></span>`).join('')}</div>
+    ${wrChart('Month by month', 'One dot per new restaurant · hover for the name', dotStack(R, cuis[0] ? cuis[0][0] : '', 'var(--c-anatomy)'))}
+    <div class="wr-duo">
+      ${wrChart('Cuisines', `${plural(cuis.length, 'cuisine')} tried`, hbars(cuis, 'var(--c-anatomy)', 7))}
+      ${wrChart('Where you ate', cities.map(c => `${esc(c[0].split(',')[0])} ${c[1]}`).join(' · '), `<div class="wr-split" style="height:22px;border-radius:6px;gap:2px;background:var(--surface)">${cities.map((c, i) => `<i data-tip="${esc(c[0])}: ${plural(c[1], 'restaurant')}" style="width:${c[1] / R.length * 100}%;background:${i ? 'var(--blush)' : 'var(--c-anatomy)'};border-radius:4px"></i>`).join('')}</div>
+        <div class="wr-legend">${cities.map((c, i) => `<span><span class="dot" style="--cc:${i ? 'var(--blush)' : 'var(--c-anatomy)'}"></span>${esc(c[0])} · ${Math.round(c[1] / R.length * 100)}%</span>`).join('')}</div>`)}
+    </div>
     <div class="rows">${MONTHS.flatMap(m => R.filter(x => x['First Visit'] === m)).map(x => `<div class="row wr-row" style="--cc:var(--c-anatomy)"><span class="mono muted" style="font-size:.8rem">${esc(x['First Visit'].slice(0,3))}</span><span class="title">${esc(x.Restaurant)} <span class="muted" style="font-weight:400;font-style:italic">· ${esc(x.Location)}</span></span><span class="pill" style="background:var(--sunk);color:var(--muted)">${esc(x.Cuisine)}</span></div>`).join('')}</div>
   </section>
   <p class="muted" style="font-style:italic;margin:0">Built from the Wrapped CSVs in data/wrapped. Update those files and this page updates with them.</p>`;
