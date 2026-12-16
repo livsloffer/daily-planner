@@ -67,9 +67,29 @@ button,input,select{font:inherit;color:inherit}
 .door li span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .big{font-family:var(--f-display);font-size:2.6rem;font-weight:800;line-height:1}
 
+/* home sections */
+.sections{display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.sec-row{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;align-items:center;gap:16px;padding:16px 20px 16px 18px;border-top:1px solid var(--line);border-left:5px solid var(--cc);text-decoration:none;color:var(--ink);transition:background .15s}
+.sec-row:first-child{border-top:0}
+.sec-row:hover{background:var(--sunk)}
+.sec-main{display:flex;flex-direction:column;gap:2px;min-width:0}
+.sec-title{font-family:var(--f-display);font-weight:700;font-size:1.65rem;line-height:1.1}
+.sec-sum{color:var(--muted);font-style:italic;font-size:.95rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec-stat{display:flex;flex-direction:column;align-items:flex-end;line-height:1}
+.sec-stat b{font-family:var(--f-display);font-size:2rem;font-weight:800}
+.sec-stat small{color:var(--muted);font-size:.78rem;margin-top:4px;white-space:nowrap}
+.sec-go{color:var(--accent);font-size:1.2rem}
+@media (max-width:520px){
+  .sec-row{gap:12px;padding:14px 14px 14px 14px}
+  .sec-title{font-size:1.4rem}
+  .sec-sum{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:.9rem}
+  .sec-stat b{font-size:1.6rem}
+  .sec-go{display:none}
+  .sec-row{grid-template-columns:minmax(0,1fr) auto}
+}
 /* stats strip */
-.stats{display:grid;grid-template-columns:repeat(auto-fit, minmax(140px, 1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
-.stat{background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.stats{display:flex;flex-wrap:wrap;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.stat{flex:1 1 100px;background:var(--surface);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
 .stat b{font-family:var(--f-display);font-size:1.6rem;line-height:1.1}
 .stat small{color:var(--muted);font-size:.8rem}
 
@@ -226,7 +246,8 @@ body{font-size:17.5px;line-height:1.55;font-variant-numeric:lining-nums;
   background:var(--bg) radial-gradient(circle at 1px 1px, color-mix(in srgb, var(--gold) 14%, transparent) 1px, transparent 0) 0 0/22px 22px}
 h1{font-weight:600;letter-spacing:0;font-size:clamp(2.4rem, 7vw, 3.6rem)}
 h2,h3{font-weight:600;letter-spacing:.005em}
-h2{font-size:1.6rem}
+h2{font-size:2.05rem}
+@media (max-width:520px){h2{font-size:1.75rem}}
 h3{font-size:1.2rem}
 .eyebrow{font-family:var(--f-body);font-weight:500;font-variant:small-caps;text-transform:lowercase;letter-spacing:.14em;font-size:.95rem;color:var(--gold)}
 .mono{font-variant-numeric:lining-nums tabular-nums}
@@ -345,18 +366,14 @@ function viewHome(){
     <span class="eyebrow">${esc(fmt(today, {weekday:'long', month:'long', day:'numeric', year:'numeric'}))}</span>
     <h1>Olivia’s Daily Planner</h1>
   </header>
-  <nav class="doors">
-    <a class="door" href="#travel">
-      <span class="eyebrow">Travel logistics</span>
-      ${trip ? `<div style="display:flex;align-items:baseline;gap:10px"><span class="big">${trip.when === 'now' ? 'Now' : days(trip.start)}</span><span class="muted">${trip.when === 'now' ? 'traveling' : days(trip.start) === 1 ? 'day until' : 'days until'} ${esc(trip.title)}</span></div>
-      <ul><li><span>${esc(trip.location)}</span><span class="mono muted">${esc(fmt(trip.start,{month:'short',day:'numeric'}))}–${esc(fmt(trip.end,{month:'short',day:'numeric'}))}</span></li>
-      <li><span>${legsFor(trip.trip).filter(l => l.category==='Flight').length} flights · ${legsFor(trip.trip).filter(l => l.category==='Hotel').length} stays booked</span><span></span></li></ul>`
-      : `<div class="muted">${state.ready.t ? 'No upcoming trips.' : 'Loading trips…'}</div>`}
-      <span class="go">Open travel →</span>
-    </a>
+  <nav class="sections" aria-label="Sections">
+    ${secRow('travel', 'Travel', 'var(--gold)', trip ? (trip.when === 'now' ? 'Now' : days(trip.start)) : '–',
+      trip ? (trip.when === 'now' ? 'traveling' : days(trip.start) === 1 ? 'day to go' : 'days to go') : '',
+      trip ? `${trip.title} · ${fmt(trip.start,{month:'short',day:'numeric'})}–${fmt(trip.end,{month:'short',day:'numeric'})} · ${plural(legsFor(trip.trip).filter(l => l.category==='Flight').length, 'flight')} booked`
+        : state.ready.t ? 'No upcoming trips' : 'Loading trips…')}
     ${listDoors()}
-    ${viewCalendar()}
-  </nav>`;
+  </nav>
+  <div class="doors">${viewCalendar()}</div>`;
 }
 
 /* ---------- google calendar (home) ---------- */
@@ -704,19 +721,24 @@ function viewReset(){
 function viewGoals(){
   return page(String(today.getFullYear()), 'Goals', LISTS.goals.map(l => listCard(l, 'var(--gold)')).join('') + `<p class="muted" style="font-style:italic;margin:0">Sample goals. Replace them with yours.</p>`);
 }
+function secRow(href, title, color, big, label, summary){
+  return `<a class="sec-row" href="#${href}" style="--cc:${color}">
+    <span class="sec-main"><span class="sec-title">${esc(title)}</span><span class="sec-sum">${esc(summary)}</span></span>
+    <span class="sec-stat"><b>${esc(big)}</b><small>${esc(label)}</small></span><span class="sec-go" aria-hidden="true">→</span></a>`;
+}
 function listDoors(){
   const [td, tn] = lstats(LISTS.todos[0]); const open = litems(LISTS.todos[0]).filter(i => !LS.c[lkey(LISTS.todos[0], i)]);
+  const hs = LS.v.habits || HABITS, hd = hs.filter(h => LS.c['h-' + lslug(h) + '@' + ymd(today)]).length;
   const wkC = lstats(LISTS.cleaning[1]), dayC = lstats(LISTS.cleaning[0]);
   const rs = lstats(LISTS.reset[0]), gm = lstats(LISTS.goals[1]);
-  const door = (href, eyebrow, big, label, lis, go) => `<a class="door" href="#${href}"><span class="eyebrow">${eyebrow}</span>
-    <div style="display:flex;align-items:baseline;gap:10px"><span class="big">${big}</span><span class="muted">${label}</span></div>
-    ${lis.length ? `<ul>${lis.map(([a,b]) => `<li><span>${esc(a)}</span><span class="mono muted">${esc(b || '')}</span></li>`).join('')}</ul>` : ''}<span class="go">${go} →</span></a>`;
-  return door('todos', 'Daily to-dos', tn - td, 'left today', open.slice(0,4).map(i => [i.t]), 'Open to-dos')
-    + door('cleaning', 'Cleaning schedule', `${wkC[0]}/${wkC[1]}`, 'weekly tasks done', [['Daily', `${dayC[0]}/${dayC[1]}`], ...LISTS.cleaning.slice(2,4).map(l => { const [a,b] = lstats(l); return [l.title, `${a}/${b}`]; })], 'Open cleaning')
-    + door('reset', 'Weekly reset', `${rs[0]}/${rs[1]}`, 'Sunday reset done', [1,2,3].map(n => LS.v['pri-' + ymd(mondayOf(today)) + '-' + n]).filter(Boolean).map(t => [t]), 'Open weekly reset')
-    + (WR.status === 'idle' && loadWrapped(), door('wrapped', '2026 Wrapped', WR.status === 'ok' ? WR.w.length : '✦', WR.status === 'ok' ? 'workouts this year' : 'your year in review',
-        WR.status === 'ok' ? [['Books finished', WR.b.length], ['New restaurants', WR.r.length], ['Top instructor', (tally(WR.w, x => x.Instructor)[0] || [''])[0]]] : [], 'Open Wrapped'))
-    + door('goals', 'Goals', `${gm[0]}/${gm[1]}`, 'of this month’s steps', litems(LISTS.goals[0]).slice(0,3).map(i => [i.t]), 'Open goals');
+  const pris = [1,2,3].map(n => LS.v['pri-' + ymd(mondayOf(today)) + '-' + n]).filter(Boolean);
+  if (WR.status === 'idle') loadWrapped();
+  const ok = WR.status === 'ok', topCoach = ok ? (tally(WR.w, x => x.Instructor)[0] || [''])[0] : '';
+  return secRow('todos', 'Daily To-Dos', 'var(--navy)', tn - td, 'left today', (open.length ? open.slice(0, 2).map(i => i.t).join(' · ') + (open.length > 2 ? ` +${open.length - 2} more` : '') : 'All done') + ` · ${hd} of ${hs.length} habits`)
+    + secRow('cleaning', 'Cleaning Schedule', 'var(--c-microbiology)', `${wkC[0]}/${wkC[1]}`, 'this week', `Today ${dayC[0]} of ${dayC[1]} · ` + LISTS.cleaning.slice(2, 4).map(l => { const [a,b] = lstats(l); return `${l.title.toLowerCase()} ${a} of ${b}`; }).join(' · '))
+    + secRow('reset', 'Weekly Reset', 'var(--c-anatomy)', `${rs[0]}/${rs[1]}`, 'done', pris.length ? 'Priorities: ' + pris.join(' · ') : 'Sunday checklist and your top 3 for the week')
+    + secRow('goals', 'Goals', 'var(--blush)', `${gm[0]}/${gm[1]}`, 'this month', litems(LISTS.goals[0]).slice(0, 3).map(i => i.t).join(' · '))
+    + secRow('wrapped', '2026 Wrapped', 'var(--c-chemistry)', ok ? WR.w.length : '✦', ok ? 'workouts' : 'your year', ok ? `${WR.b.length} books · ${WR.r.length} new restaurants · top instructor ${topCoach}` : 'Your year in workouts, books and food');
 }
 document.addEventListener('change', e => {
   const el = e.target;
@@ -797,7 +819,7 @@ function viewWrapped(){
   </div>
 
   <section class="wr-sec" style="--cc:var(--c-microbiology)">
-    <h2 style="font-size:1.9rem">Workouts</h2>
+    <h2 style="font-size:clamp(2rem,5vw,2.5rem)">Workouts</h2>
     <div class="wr-callout" style="--cc:var(--c-microbiology)">You moved <b>${W.length} times</b> this year — <b>${pil} Pilates</b> and <b>${yog} yoga</b> classes${homeStart ? `. You found your home studio, ${esc(studios[0][0])}, in ${esc(MONTHS[homeStart.getMonth()])} and went ${studios[0][1]} times` : ''}. ${esc(MONTHS[wTopM])} was your biggest month with <b>${wMonths[wTopM]} classes</b>.</div>
     <div class="wr-split" aria-hidden="true"><i style="width:${pil / W.length * 100}%;background:var(--c-microbiology)"></i><i style="width:${yog / W.length * 100}%;background:var(--blush)"></i></div>
     <div class="wr-legend"><span><span class="dot" style="--cc:var(--c-microbiology)"></span>Pilates ${pil}</span><span><span class="dot" style="--cc:var(--blush)"></span>Yoga ${yog}</span></div>
@@ -815,7 +837,7 @@ function viewWrapped(){
   </section>
 
   <section class="wr-sec" style="--cc:var(--c-chemistry)">
-    <h2 style="font-size:1.9rem">Books</h2>
+    <h2 style="font-size:clamp(2rem,5vw,2.5rem)">Books</h2>
     <div class="wr-callout" style="--cc:var(--c-chemistry)">You finished <b>${B.length} books</b>${hp.length >= 7 ? ` — including <b>the entire Harry Potter series</b>, one book a month from ${esc(hp.slice().sort((a,b) => MONTHS.indexOf(a.Month) - MONTHS.indexOf(b.Month))[0].Month)} to ${esc(hp.slice().sort((a,b) => MONTHS.indexOf(b.Month) - MONTHS.indexOf(a.Month))[0].Month)}` : ''}. ${esc(MONTHS[bTopM])} was your biggest reading month with <b>${bMonths[bTopM]} books</b>.</div>
     <div class="wr-cards">
       ${genres[0] ? wcard('Top genre', genres[0][0], `${genres[0][1]} of ${B.length} books · ${plural(genres.length, 'genre')} in all`, 'var(--c-chemistry)') : ''}
@@ -827,7 +849,7 @@ function viewWrapped(){
   </section>
 
   <section class="wr-sec" style="--cc:var(--c-anatomy)">
-    <h2 style="font-size:1.9rem">Restaurants</h2>
+    <h2 style="font-size:clamp(2rem,5vw,2.5rem)">Restaurants</h2>
     <div class="wr-callout" style="--cc:var(--c-anatomy)">You tried <b>${R.length} new restaurants</b> across <b>${plural(cuis.length, 'cuisine')}</b>. ${cuis[0] ? `<b>${esc(cuis[0][0])}</b> was your go-to with ${cuis[0][1]} new spots${cuis[1] ? `, with ${esc(cuis[1][0].toLowerCase())} close behind at ${cuis[1][1]}` : ''}.` : ''}</div>
     <div class="wr-cards">
       ${cuis[0] ? wcard('Top cuisine', cuis[0][0], `${cuis[0][1]} new spots`, 'var(--c-anatomy)') : ''}
