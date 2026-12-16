@@ -1,10 +1,10 @@
 # Olivia’s Daily Planner
 
-A static website: an assignment tracker, daily to-dos with a weekly habit tracker, a cleaning schedule, a reading log, a Sunday weekly reset, goals, and a 7‑day Google Calendar view.
+A static website: an assignment tracker, travel logistics with a world map, daily to-dos with a weekly habit tracker, a cleaning schedule, a reading log, a Sunday weekly reset, goals, and a 7‑day Google Calendar view.
 
-- **Assignments** load from `data/assignments.csv`. After that, your edits (checkboxes, points, new items) are saved in that browser's local storage. When the CSV in the repo is updated, bump `SEED` near the bottom of `index.html` and every browser reloads the assignments from it once.
-- **Reset from CSV** reloads the assignments from the CSV, replacing edits made in the browser.
-- **Download CSV** saves the assignments in the same layout as the CSV. Commit it back to `data/` to share your edits across devices.
+- **Assignments and travel** load from `data/assignments.csv` and `data/travel.csv`. After that, your edits (checkboxes, points, new items, countries) are saved in that browser's local storage. When you update a CSV in the repo, change `SEED` near the bottom of `index.html` and every browser reloads both CSVs once.
+- **Reset from CSV** (on each page) reloads that section from its CSV, replacing edits made in the browser.
+- **Download CSV** saves the current data in the same layout as the CSVs. Commit it back to `data/` to share your edits across devices.
 - **To-dos, cleaning, books, weekly reset and goals** are checklists saved in the browser you use. The cleaning lists reset daily, weekly, monthly, every 3 months and yearly; habit and priority boxes reset every Monday.
 
 ## Hosting on GitHub Pages
@@ -29,7 +29,7 @@ Open the site and press **Connect Google Calendar**. Google sign‑in lasts abou
 
 ## Running locally
 
-Browsers block the CSV file when `index.html` is opened directly from disk, so serve the folder:
+Browsers block the CSV and map files when `index.html` is opened directly from disk, so serve the folder:
 
 ```
 python3 -m http.server 8000

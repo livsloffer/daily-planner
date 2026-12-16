@@ -140,6 +140,25 @@ details.add summary{cursor:pointer;font-weight:700;color:var(--accent)}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:.8rem;color:var(--muted);font-weight:700}
 .form input,.form select{padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);font-size:.95rem;color:var(--ink);font-weight:400;min-width:0;width:100%}
 
+/* travel */
+.trip{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.trip.past{opacity:.78}
+.trip-head{padding:18px 20px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start;border-bottom:1px solid var(--line)}
+.trip-head h2{font-size:1.6rem}
+.legs{display:flex;flex-direction:column}
+.leg{display:grid;grid-template-columns:92px minmax(0,1fr) 28px;gap:14px;padding:12px 20px;border-top:1px solid var(--line);align-items:center}
+.leg:first-child{border-top:0}
+.leg-date{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);line-height:1.35}
+.leg-date b{display:block;color:var(--ink);font-size:.9rem}
+.route{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.iata{font-family:var(--f-mono);font-weight:600;font-size:1.15rem;letter-spacing:.04em}
+.arrow{color:var(--muted);font-size:.9rem}
+.times{font-family:var(--f-mono);font-size:.82rem;color:var(--muted)}
+.kind{font-size:.68rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;padding:2px 7px;border-radius:4px;background:var(--sunk);color:var(--muted)}
+.kind.flight{background:var(--accent-soft);color:var(--accent)}
+.empty{padding:28px;text-align:center;color:var(--muted);background:var(--surface);border:1px dashed var(--line);border-radius:var(--r)}
+@media (max-width:520px){.leg{grid-template-columns:minmax(0,1fr) 28px}.leg-date{grid-column:1/-1}}
+
 /* google calendar card */
 .cal{grid-column:1/-1;cursor:default}
 .cal:hover{transform:none;border-color:var(--line)}
@@ -153,6 +172,26 @@ details.add summary{cursor:pointer;font-weight:700;color:var(--accent)}
 .ev-time{font-family:var(--f-mono);font-size:.78rem;color:var(--muted);white-space:nowrap}
 .ev-title{font-weight:700;font-size:.92rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .cal-note{display:flex;flex-direction:column;gap:10px;align-items:flex-start;color:var(--muted)}
+/* world map (travel) */
+.globe{background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);border-radius:var(--r);padding:22px 22px 18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 0 0 4px var(--surface), 0 0 0 5px var(--line), 0 6px 18px -12px rgba(20,40,75,.35)}
+.globe-head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.globe-pct{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.globe-pct b{font-family:var(--f-display);font-weight:600;font-size:3.2rem;line-height:1;color:var(--accent)}
+.map-box{min-height:120px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-style:italic;background:var(--bg);border-radius:4px}
+.map-box svg{width:100%;height:auto;display:block}
+.map-box path{fill:var(--sunk);stroke:var(--surface);stroke-width:.4;cursor:pointer;transition:fill .15s}
+.map-box path.p{fill:var(--blush)}
+.map-box path.v{fill:var(--accent)}
+.map-box path:hover{fill:var(--gold)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:.95rem;color:var(--muted);font-style:italic}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:var(--sunk);border:1px solid var(--line)}
+.legend i.v{background:var(--accent);border-color:var(--accent)}
+.legend i.p{background:var(--blush);border-color:var(--blush)}
+.visited{display:flex;flex-wrap:wrap;gap:6px}
+.visited .chip{font-size:.92rem}
+.visited .chip .x2{color:var(--muted);font-size:.8rem}
+.country-form{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.country-form input{flex:1 1 200px;min-width:0;padding:7px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:1rem}
 .toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.9rem;max-width:calc(100% - 32px);z-index:20}
 @media (prefers-reduced-motion: reduce){*{transition:none!important}}
 
@@ -226,6 +265,9 @@ details.add summary{font-style:italic;font-weight:500;font-size:1.1rem}
 <div class="wrap" id="app"></div>
 <div class="toast" id="toast" hidden></div>
 
+<script src="lib/d3-array.min.js"></script>
+<script src="lib/d3-geo.min.js"></script>
+<script src="lib/topojson-client.min.js"></script>
 <script src="config.js"></script>
 <script>
 const COURSE_COLORS = {anatomy:'var(--c-anatomy)', chemistry:'var(--c-chemistry)', microbiology:'var(--c-microbiology)'};
@@ -240,8 +282,8 @@ const isoToUS = v => { if (!v) return ''; const [y,m,d] = v.split('-').map(Numbe
 const mondayOf = d => { const x = new Date(d); x.setDate(x.getDate() - ((x.getDay()+6)%7)); return x; };
 const num = v => v === '' || v == null || isNaN(Number(v)) ? null : Number(v);
 
-const state = { a: [], ready: { a:false }, db: null, downloads: null, noDb: false,
-  cal: { status:'loading', events:[], code:null, storedAt:null },
+const state = { a: [], t: [], ready: { a:false, t:false }, db: null, downloads: null, noDb: false,
+  cal: { status:'loading', events:[], code:null, storedAt:null }, c: [],
   course: 'All', status: 'todo' };
 
 function toast(msg){ const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
@@ -254,13 +296,26 @@ function assignStatus(r){
   return n < 0 ? 'late' : n <= 7 ? 'soon' : 'open';
 }
 const sortedA = () => [...state.a].sort((x,y) => (parse(x.due)-parse(y.due)) || (x.order-y.order));
+function tripsSorted(){
+  const trips = state.t.filter(r => r.category === 'Trip').map(tr => {
+    const s = parse(tr.date), e = parse(tr.endDate) || s;
+    return {...tr, start:s, end:e, when: days(e) < 0 ? 'past' : days(s) <= 0 ? 'now' : 'upcoming'};
+  });
+  const up = trips.filter(t => t.when !== 'past').sort((a,b) => a.start-b.start);
+  const past = trips.filter(t => t.when === 'past').sort((a,b) => b.start-a.start);
+  return [...up, ...past];
+}
+const timeVal = t => { if (!t) return 0; const m = t.match(/(\d+):(\d+)\s*(AM|PM)/i); if (!m) return 0; let h = +m[1] % 12; if (/pm/i.test(m[3])) h += 12; return h*60 + +m[2]; };
+const legsFor = name => state.t.filter(r => r.trip === name && r.category !== 'Trip')
+  .sort((a,b) => (parse(a.date)-parse(b.date)) || (timeVal(a.time)-timeVal(b.time)) || (a.order-b.order));
+
 /* ---------- views ---------- */
 function bar(title){
   return `<div class="bar"><a class="home-link" href="#home">← Home</a>${title}</div>`;
 }
 function loadingOr(key, html){
   if (state.noDb) return `<div class="empty">Your data couldn’t load. If you opened index.html straight from a folder, serve it instead (see README) or open the GitHub Pages site.</div>`;
-  if (!state.ready[key]) return `<div class="empty">Loading your assignments…</div>`;
+  if (!state.ready[key]) return `<div class="empty">Loading your ${key === 'a' ? 'assignments' : 'trips'}…</div>`;
   return html;
 }
 
@@ -268,6 +323,7 @@ function viewHome(){
   const open = state.a.filter(r => !r.submitted);
   const late = open.filter(r => assignStatus(r) === 'late');
   const next = sortedA().filter(r => !r.submitted && assignStatus(r) !== 'late').slice(0,4);
+  const trip = tripsSorted().find(t => t.when !== 'past');
   return `
   <header style="display:flex;flex-direction:column;gap:6px">
     <span class="eyebrow">${esc(fmt(today, {weekday:'long', month:'long', day:'numeric', year:'numeric'}))}</span>
@@ -281,6 +337,14 @@ function viewHome(){
         return `<li><span><span class="dot" style="--cc:${cc(c)}"></span> ${esc(c)}</span><span class="mono muted">${pc == null ? '–' : (pc >= 90 ? 'A' : pc >= 80 ? 'B' : pc >= 70 ? 'C' : pc >= 60 ? 'D' : 'F') + ' · ' + pc.toFixed(1) + '%'}</span></li>`; }).join('')}</ul>` : ''}
       <ul>${next.map(r => `<li><span><span class="dot" style="--cc:${cc(r.course)}"></span> ${esc(r.assignment)}</span><span class="mono muted">${esc(fmt(parse(r.due), {month:'short', day:'numeric'}))}</span></li>`).join('')}</ul>
       <span class="go">Open assignments →</span>
+    </a>
+    <a class="door" href="#travel">
+      <span class="eyebrow">Travel logistics</span>
+      ${trip ? `<div style="display:flex;align-items:baseline;gap:10px"><span class="big">${trip.when === 'now' ? 'Now' : days(trip.start)}</span><span class="muted">${trip.when === 'now' ? 'traveling' : days(trip.start) === 1 ? 'day until' : 'days until'} ${esc(trip.title)}</span></div>
+      <ul><li><span>${esc(trip.location)}</span><span class="mono muted">${esc(fmt(trip.start,{month:'short',day:'numeric'}))}–${esc(fmt(trip.end,{month:'short',day:'numeric'}))}</span></li>
+      <li><span>${legsFor(trip.trip).filter(l => l.category==='Flight').length} flights · ${legsFor(trip.trip).filter(l => l.category==='Hotel').length} stays booked</span><span></span></li></ul>`
+      : `<div class="muted">${state.ready.t ? 'No upcoming trips.' : 'Loading trips…'}</div>`}
+      <span class="go">Open travel →</span>
     </a>
     ${listDoors()}
     ${viewCalendar()}
@@ -468,9 +532,169 @@ function viewAssignments(){
   </details>`)}`;
 }
 
+function viewTravel(){
+  const trips = tripsSorted();
+  const leg = l => {
+    const d = parse(l.date), e = parse(l.endDate);
+    let main;
+    if (l.category === 'Flight'){
+      const [from, to] = l.title.split(/\s+to\s+/i);
+      main = `<div class="route"><span class="kind flight">Flight</span><span class="iata">${esc(from)}</span><span class="arrow">→</span><span class="iata">${esc(to || '')}</span></div>
+        <div class="times">${esc(l.time)}${l.arrival ? ' → ' + esc(l.arrival) : ''}${e && +e !== +d ? ' (+1)' : ''}${l.details ? ' · ' + esc(l.details) : ''}</div>`;
+    } else {
+      const nights = d && e ? Math.round((e - d)/DAY) : null;
+      main = `<div class="route"><span class="kind">${esc(l.category)}</span><strong>${esc(l.title)}</strong></div>
+        <div class="times">${nights ? `${nights} night${nights===1?'':'s'} · out ${esc(fmt(e))}` : ''}${l.location ? ' · ' + esc(l.location) : ''}${l.details ? ' · ' + esc(l.details) : ''}</div>`;
+    }
+    return `<div class="leg" data-id="${esc(l.id)}"><div class="leg-date"><b>${esc(fmt(d, {month:'short', day:'numeric'}))}</b>${esc(fmt(d, {weekday:'short'}))}</div><div style="min-width:0;display:flex;flex-direction:column;gap:4px">${main}</div><button class="x" data-act="del-t" title="Delete" aria-label="Delete ${esc(l.title)}">✕</button></div>`;
+  };
+  const tripNames = trips.map(t => t.trip);
+  return `${bar(`<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="reseed" data-v="travel">Reset from CSV</button><button class="btn" data-act="csv-t" ${state.downloads ? '' : 'hidden'}>Download CSV</button></span>`)}
+  <header style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Fall 2026</span><h1>Travel Logistics</h1></header>
+  ${loadingOr('t', `
+  ${viewWorld()}
+  ${trips.length ? trips.map(t => {
+    const legs = legsFor(t.trip), n = days(t.start), len = Math.round((t.end - t.start)/DAY);
+    const pill = t.when === 'past' ? `<span class="pill" style="background:var(--sunk);color:var(--muted)">Done</span>`
+      : t.when === 'now' ? `<span class="pill ok">Happening now</span>` : `<span class="pill soon">In ${n} day${n===1?'':'s'}</span>`;
+    return `<article class="trip ${t.when}">
+      <div class="trip-head">
+        <div style="display:flex;flex-direction:column;gap:4px;min-width:0"><h2>${esc(t.title)}</h2><span class="muted">${esc(t.location)}${t.details ? ' · ' + esc(t.details) : ''}</span></div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">${pill}<span class="mono muted" style="font-size:.82rem">${esc(fmt(t.start,{month:'short',day:'numeric'}))} – ${esc(fmt(t.end,{month:'short',day:'numeric'}))} · ${len} nights</span></div>
+      </div>
+      <div class="legs">${legs.length ? legs.map(leg).join('') : `<div class="leg"><span></span><span class="muted">No flights or stays added yet.</span><span></span></div>`}</div>
+    </article>`; }).join('')
+    : `<div class="empty">No trips yet. Add one below with the category “Trip”.</div>`}
+  <details class="add" id="add-t">
+    <summary>Add a flight, stay or trip</summary>
+    <form class="form" id="form-t">
+      <label>Trip<input id="nt-trip" list="trip-list" required placeholder="Morocco"><datalist id="trip-list">${tripNames.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
+      <label>Category<select id="nt-cat"><option>Flight</option><option>Hotel</option><option>Trip</option><option>Activity</option></select></label>
+      <label style="grid-column:1/-1">Title<input id="nt-title" required placeholder="AUS to DFW, or a hotel name"></label>
+      <label>Date<input id="nt-date" type="date" required></label>
+      <label>End date<input id="nt-end" type="date"></label>
+      <label>Departs<input id="nt-time" placeholder="5:33 PM"></label>
+      <label>Arrives<input id="nt-arr" placeholder="6:54 PM"></label>
+      <label>Location<input id="nt-loc" placeholder="Marrakech, Morocco"></label>
+      <label>Details<input id="nt-det" placeholder="Airline · flight no."></label>
+      <button class="btn primary" type="submit">Add</button>
+    </form>
+  </details>`)}`;
+}
+
+/* ---------- render / routing ---------- */
+/* ---------- world map (travel) ---------- */
+// 193 UN members + Vatican City + Palestine. Map names that differ are renamed by MAP_RENAME.
+const SOVEREIGN = ['Afghanistan','Albania','Algeria','Andorra','Angola','Antigua and Barbuda','Argentina','Armenia','Australia','Austria','Azerbaijan','Bahamas','Bahrain','Bangladesh','Barbados','Belarus','Belgium','Belize','Benin','Bhutan','Bolivia','Bosnia and Herzegovina','Botswana','Brazil','Brunei','Bulgaria','Burkina Faso','Burundi','Cabo Verde','Cambodia','Cameroon','Canada','Central African Republic','Chad','Chile','China','Colombia','Comoros','Republic of the Congo','Costa Rica','Croatia','Cuba','Cyprus','Czechia',"Côte d'Ivoire",'DR Congo','Denmark','Djibouti','Dominica','Dominican Republic','Ecuador','Egypt','El Salvador','Equatorial Guinea','Eritrea','Estonia','Eswatini','Ethiopia','Fiji','Finland','France','Gabon','Gambia','Georgia','Germany','Ghana','Greece','Grenada','Guatemala','Guinea','Guinea-Bissau','Guyana','Haiti','Honduras','Hungary','Iceland','India','Indonesia','Iran','Iraq','Ireland','Israel','Italy','Jamaica','Japan','Jordan','Kazakhstan','Kenya','Kiribati','Kuwait','Kyrgyzstan','Laos','Latvia','Lebanon','Lesotho','Liberia','Libya','Liechtenstein','Lithuania','Luxembourg','Madagascar','Malawi','Malaysia','Maldives','Mali','Malta','Marshall Islands','Mauritania','Mauritius','Mexico','Micronesia','Moldova','Monaco','Mongolia','Montenegro','Morocco','Mozambique','Myanmar','Namibia','Nauru','Nepal','Netherlands','New Zealand','Nicaragua','Niger','Nigeria','North Korea','North Macedonia','Norway','Oman','Pakistan','Palau','Palestine','Panama','Papua New Guinea','Paraguay','Peru','Philippines','Poland','Portugal','Qatar','Romania','Russia','Rwanda','Saint Kitts and Nevis','Saint Lucia','Saint Vincent and the Grenadines','Samoa','San Marino','São Tomé and Príncipe','Saudi Arabia','Senegal','Serbia','Seychelles','Sierra Leone','Singapore','Slovakia','Slovenia','Solomon Islands','Somalia','South Africa','South Korea','South Sudan','Spain','Sri Lanka','Sudan','Suriname','Sweden','Switzerland','Syria','Tajikistan','Tanzania','Thailand','Timor-Leste','Togo','Tonga','Trinidad and Tobago','Tunisia','Turkey','Turkmenistan','Tuvalu','Uganda','Ukraine','United Arab Emirates','United Kingdom','United States','Uruguay','Uzbekistan','Vanuatu','Vatican City','Venezuela','Vietnam','Yemen','Zambia','Zimbabwe'];
+const SOV = new Set(SOVEREIGN);
+const MAP_RENAME = {'Antigua and Barb.':'Antigua and Barbuda','Bosnia and Herz.':'Bosnia and Herzegovina','Central African Rep.':'Central African Republic','Congo':'Republic of the Congo','Dem. Rep. Congo':'DR Congo','Dominican Rep.':'Dominican Republic','Eq. Guinea':'Equatorial Guinea','eSwatini':'Eswatini','Macedonia':'North Macedonia','Marshall Is.':'Marshall Islands','S. Sudan':'South Sudan','Solomon Is.':'Solomon Islands','St. Kitts and Nevis':'Saint Kitts and Nevis','St. Vin. and Gren.':'Saint Vincent and the Grenadines','São Tomé and Principe':'São Tomé and Príncipe','United States of America':'United States','Vatican':'Vatican City','Faeroe Is.':'Faroe Islands','Cayman Is.':'Cayman Islands','Cook Is.':'Cook Islands','Falkland Is.':'Falkland Islands','Fr. Polynesia':'French Polynesia','British Virgin Is.':'British Virgin Islands','U.S. Virgin Is.':'U.S. Virgin Islands','Turks and Caicos Is.':'Turks and Caicos Islands','N. Mariana Is.':'Northern Mariana Islands','W. Sahara':'Western Sahara','N. Cyprus':'Northern Cyprus','St-Barthélemy':'Saint Barthélemy','St-Martin':'Saint Martin'};
+const US_STATES = ['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming','Washington DC','Washington, D.C.'];
+// Extra words that point at a country when trips name a city or region instead.
+const ALIASES = {'United States':['USA','U.S.A.','U.S.','United States of America','America',...US_STATES,'NYC','Los Angeles','Chicago','Miami','Austin','Nashville','Boston','Seattle','San Francisco'],
+  'United Kingdom':['UK','U.K.','Great Britain','Britain','England','Scotland','Wales','Northern Ireland','London','Edinburgh','Manchester','Liverpool','Oxford'],
+  'France':['Paris','Nice','Lyon','Provence'],'Italy':['Rome','Florence','Venice','Milan','Amalfi','Tuscany','Sicily','Sardinia'],'Spain':['Madrid','Barcelona','Seville','Ibiza','Mallorca'],
+  'Greece':['Athens','Santorini','Mykonos'],'Mexico':['Cancun','Cancún','Tulum','Cabo','Mexico City','Playa del Carmen'],'Netherlands':['Amsterdam','Holland'],'Portugal':['Lisbon','Porto'],
+  'Morocco':['Marrakech','Marrakesh','Casablanca','Fez','Fes'],'Dominican Republic':['Punta Cana','Cap Cana','Santo Domingo'],'Japan':['Tokyo','Kyoto','Osaka'],'Ireland':['Dublin'],
+  'Czechia':['Czech Republic','Prague'],'Turkey':['Türkiye','Istanbul'],'Canada':['Toronto','Vancouver','Montreal'],'Germany':['Berlin','Munich'],'Austria':['Vienna'],'Switzerland':['Zurich','Geneva'],
+  'United Arab Emirates':['UAE','Dubai','Abu Dhabi'],'Bahamas':['Nassau','The Bahamas'],'Costa Rica':['San José'],'Iceland':['Reykjavik'],'Thailand':['Bangkok','Phuket'],'Peru':['Lima','Cusco','Machu Picchu'],
+  'Eswatini':['Swaziland'],'Myanmar':['Burma'],'Cabo Verde':['Cape Verde'],"Côte d'Ivoire":['Ivory Coast'],'Timor-Leste':['East Timor'],'DR Congo':['Democratic Republic of the Congo'],'Vatican City':['Vatican'],'South Korea':['Korea','Seoul'],'Russia':['Russian Federation']};
+const TERMS = (() => {
+  const t = [];
+  for (const n of SOVEREIGN) if (n !== 'Georgia') t.push([n, n]); // "Georgia" alone reads as the US state
+  for (const [c, list] of Object.entries(ALIASES)) for (const a of list) t.push([a, c]);
+  t.push(['Republic of Georgia', 'Georgia'], ['Tbilisi', 'Georgia'], ['Puerto Rico', 'Puerto Rico'], ['Hong Kong', 'Hong Kong']);
+  return t.sort((a,b) => b[0].length - a[0].length)
+    .map(([term, c]) => [new RegExp('(^|[^\\p{L}])' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?![\\p{L}])', 'giu'), c]);
+})();
+function detectCountries(text){
+  let t = ' ' + (text || '') + ' '; const found = new Set();
+  for (const [re, c] of TERMS){ re.lastIndex = 0; if (re.test(t)) { found.add(c); re.lastIndex = 0; t = t.replace(re, '$1 '); } }
+  return found;
+}
+const slug = n => n.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+function countryStatus(){
+  const auto = new Map(); // name -> 'visited' | 'planned'
+  for (const tr of tripsSorted()){
+    const kind = tr.when === 'upcoming' ? 'planned' : 'visited';
+    const text = [tr.trip, tr.title, tr.location, ...legsFor(tr.trip).map(l => l.location)].join(' | ');
+    for (const c of detectCountries(text)) if (kind === 'visited' || !auto.has(c)) auto.set(c, kind);
+  }
+  const over = new Map(state.c.filter(r => r.name).map(r => [r.name, !!r.visited]));
+  const visited = new Set(), planned = new Set();
+  for (const [c, k] of auto) if (k === 'visited' && over.get(c) !== false) visited.add(c);
+  for (const [c, v] of over) if (v) visited.add(c);
+  for (const [c, k] of auto) if (k === 'planned' && !visited.has(c) && over.get(c) !== false) planned.add(c);
+  return { auto, visited, planned };
+}
+const MAP = { status: 'idle', svg: null, area: {}, total: 0, names: [] };
+async function loadMap(){
+  MAP.status = 'loading';
+  try {
+    const res = await fetch('lib/countries-50m.json'); if (!res.ok) throw new Error(res.status);
+    const topo = await res.json();
+    const feats = topojson.feature(topo, topo.objects.countries).features.filter(f => f.properties.name !== 'Antarctica');
+    const proj = d3.geoNaturalEarth1().fitExtent([[4, 4], [956, 486]], { type: 'FeatureCollection', features: feats });
+    const path = d3.geoPath(proj), NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', '0 0 960 490'); svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'World map of countries visited');
+    for (const f of feats){
+      const name = MAP_RENAME[f.properties.name] || f.properties.name;
+      const a = d3.geoArea(f); MAP.area[name] = (MAP.area[name] || 0) + a; MAP.total += a;
+      const el = document.createElementNS(NS, 'path');
+      el.setAttribute('d', path(f)); el.dataset.act = 'map'; el.dataset.v = name;
+      const title = document.createElementNS(NS, 'title'); title.textContent = name; el.appendChild(title);
+      svg.appendChild(el);
+    }
+    MAP.names = [...new Set([...SOVEREIGN, ...Object.keys(MAP.area)])].sort((a,b) => a.localeCompare(b));
+    MAP.svg = svg; MAP.status = 'ready';
+  } catch (e) { MAP.status = 'error'; }
+  render(); mountMap();
+}
+function mountMap(){
+  const box = document.getElementById('worldmap'); if (!box) return;
+  if (MAP.status === 'idle') { loadMap(); return; }
+  if (MAP.status === 'error') { box.textContent = 'The map couldn’t load. Reload the page to try again.'; return; }
+  if (MAP.status !== 'ready') return;
+  if (MAP.svg.parentNode !== box) box.replaceChildren(MAP.svg);
+  const { visited, planned } = countryStatus();
+  for (const el of MAP.svg.children){ const n = el.dataset.v; el.classList.toggle('v', visited.has(n)); el.classList.toggle('p', planned.has(n)); }
+}
+function viewWorld(){
+  const { visited, planned } = countryStatus();
+  const sov = [...visited].filter(c => SOV.has(c)).sort((a,b) => a.localeCompare(b));
+  const other = [...visited].filter(c => !SOV.has(c)).sort((a,b) => a.localeCompare(b));
+  const pct = sov.length / SOVEREIGN.length * 100;
+  const land = MAP.status === 'ready' && MAP.total ? sov.reduce((s,c) => s + (MAP.area[c] || 0), 0) / MAP.total * 100 : null;
+  const chip = c => `<button class="chip" data-act="country" data-v="${esc(c)}" title="Remove ${esc(c)}">${esc(c)}${SOV.has(c) ? '' : ' <span class="muted">(territory)</span>'} <span class="x2">✕</span></button>`;
+  return `<section class="globe" aria-label="Countries visited">
+    <div class="globe-head">
+      <div style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Where I’ve been</span>
+        <div class="globe-pct"><b>${pct < 10 ? pct.toFixed(1) : Math.round(pct)}%</b><span class="muted">of the world’s countries</span></div></div>
+      <span class="muted" style="font-style:italic">${sov.length} of ${SOVEREIGN.length} countries${land == null ? '' : ` · ${land < 10 ? land.toFixed(1) : Math.round(land)}% of the world’s land`}</span>
+    </div>
+    <div class="map-box" id="worldmap">Loading the map…</div>
+    <div class="legend"><span><i class="v"></i>Visited</span><span><i class="p"></i>Upcoming trip</span><span><i></i>Not yet</span></div>
+    ${visited.size ? `<div class="visited">${[...sov, ...other].map(chip).join('')}</div>` : ''}
+    <form class="country-form" id="form-c">
+      <input id="nc-name" list="country-names" placeholder="Add a country you’ve been to" aria-label="Country name" autocomplete="off">
+      <datalist id="country-names">${(MAP.names.length ? MAP.names : SOVEREIGN).map(n => `<option value="${esc(n)}">`).join('')}</datalist>
+      <button class="btn" type="submit">Mark as visited</button>
+    </form>
+    <small class="muted" style="font-style:italic">Countries fill in from your trips once each trip begins. Tap any country on the map to add or remove it.</small>
+  </section>`;
+}
+async function setVisited(name, on){
+  const { auto } = countryStatus();
+  const ref = state.db?.doc('countries/' + slug(name));
+  const isAuto = auto.get(name) === 'visited';
+  const ok = on ? `Added ${name}` : `Removed ${name}`;
+  if (on === isAuto) return write(() => ref.delete(), ok);
+  return write(() => ref.set({ name, visited: on }), ok);
+}
+
 /* ---------- checklists: to-dos, cleaning, books, weekly reset, goals (saved in this browser) ---------- */
 const ymd = d => d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
-const slug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item';
+const lslug = t => String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'item';
 const uid = () => 'u' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 const periodKey = p => p === 'day' ? ymd(today) : p === 'week' ? ymd(mondayOf(today)) : p === 'month' ? ymd(today).slice(0,7)
   : p === 'quarter' ? today.getFullYear() + '-q' + (Math.floor(today.getMonth()/3) + 1) : p === 'year' ? String(today.getFullYear()) : '';
@@ -510,7 +734,7 @@ function lsave(){
   for (const k in LS.c) { const m = k.match(/@(\d{4}-\d{2}-\d{2})$/); if (m && m[1] < cut) delete LS.c[k]; }
   try { localStorage.setItem(LKEY, JSON.stringify(LS)); } catch { toast('This browser won’t save changes. They’ll be lost when you close the page.'); }
 }
-const litems = l => l.items.map(t => ({ id: l.id + '-' + slug(t), t })).filter(i => !LS.rm[i.id]).concat(LS.add[l.id] || []);
+const litems = l => l.items.map(t => ({ id: l.id + '-' + lslug(t), t })).filter(i => !LS.rm[i.id]).concat(LS.add[l.id] || []);
 const lkey = (l, i) => i.id + (l.per !== 'none' ? '@' + periodKey(l.per) : '');
 const lstats = l => { const its = litems(l).filter(i => !(l.book && LS.c[i.id])); return [its.filter(i => LS.c[lkey(l,i)]).length, its.length]; };
 const findList = id => Object.values(LISTS).flat().find(l => l.id === id);
@@ -537,11 +761,11 @@ function habitsCard(){
   const hs = LS.v.habits || HABITS, wk = mondayOf(today), ti = (today.getDay() + 6) % 7;
   return `<section class="group"><div class="list-h"><h2>Habits this week</h2><span class="muted" style="font-style:italic">Fresh boxes every Monday</span></div>
   <div class="scroll"><table class="habits"><thead><tr><th>Habit</th>${DOW.map((d,i) => `<th class="${i === ti ? 'now' : ''}">${d}<br>${new Date(+wk + i*DAY).getDate()}</th>`).join('')}<th></th></tr></thead><tbody>
-  ${hs.map(h => `<tr><td>${esc(h)}</td>${DOW.map((d,i) => { const k = 'h-' + slug(h) + '@' + ymd(new Date(+wk + i*DAY)); return `<td><input type="checkbox" data-act="tick" data-k="${k}" ${LS.c[k] ? 'checked' : ''} aria-label="${esc(h)}, ${d}"></td>`; }).join('')}<td><button class="x" data-act="hrm" data-v="${esc(h)}" aria-label="Remove habit ${esc(h)}">✕</button></td></tr>`).join('')}
+  ${hs.map(h => `<tr><td>${esc(h)}</td>${DOW.map((d,i) => { const k = 'h-' + lslug(h) + '@' + ymd(new Date(+wk + i*DAY)); return `<td><input type="checkbox" data-act="tick" data-k="${k}" ${LS.c[k] ? 'checked' : ''} aria-label="${esc(h)}, ${d}"></td>`; }).join('')}<td><button class="x" data-act="hrm" data-v="${esc(h)}" aria-label="Remove habit ${esc(h)}">✕</button></td></tr>`).join('')}
   </tbody></table><form class="list-add" data-habit="1"><input name="t" placeholder="Add a habit" aria-label="Add a habit" autocomplete="off"><button class="btn">Add</button></form></div></section>`;
 }
 function viewTodos(){
-  const hs = LS.v.habits || HABITS, hd = hs.filter(h => LS.c['h-' + slug(h) + '@' + ymd(today)]).length;
+  const hs = LS.v.habits || HABITS, hd = hs.filter(h => LS.c['h-' + lslug(h) + '@' + ymd(today)]).length;
   const [td, tn] = lstats(LISTS.todos[0]), [dd, dn] = lstats(LISTS.todos[1]);
   return page(fmt(today, {weekday:'long', month:'long', day:'numeric'}), 'Daily To-Dos', `
   <div class="stats"><div class="stat"><b>${tn - td}</b><small>to-dos left</small></div><div class="stat"><b>${dd} of ${dn}</b><small>every-day items done</small></div><div class="stat"><b>${hd} of ${hs.length}</b><small>habits today</small></div></div>
@@ -609,16 +833,18 @@ document.addEventListener('click', e => {
     for (const i of litems(l)) { const k = lkey(l, i); if (LS.c[k]) { delete LS.c[k]; if (LS.add[l.id]) LS.add[l.id] = LS.add[l.id].filter(o => o.id !== i.id); else LS.rm[i.id] = 1; } } lsave(); render(); }
   else if (act === 'hrm') { LS.v.habits = (LS.v.habits || HABITS).filter(h => h !== b.dataset.v); lsave(); render(); }
 });
-const VIEWS = { home: viewHome, assignments: viewAssignments, todos: viewTodos, cleaning: viewCleaning, books: viewBooks, reset: viewReset, goals: viewGoals };
+const VIEWS = { home: viewHome, assignments: viewAssignments, travel: viewTravel, todos: viewTodos, cleaning: viewCleaning, books: viewBooks, reset: viewReset, goals: viewGoals };
 let pending = false;
 function currentView(){ const h = (location.hash || '').slice(1); return VIEWS[h] ? h : 'home'; }
 function render(){
   const app = document.getElementById('app');
   const ae = document.activeElement;
   if (ae && app.contains(ae) && ae.matches('.pts input, form input, form select, input.pri')) { pending = true; return; }
-  const openA = document.getElementById('add-a')?.open;
+  const openA = document.getElementById('add-a')?.open, openT = document.getElementById('add-t')?.open;
   app.innerHTML = VIEWS[currentView()]();
   if (openA && document.getElementById('add-a')) document.getElementById('add-a').open = true;
+  if (openT && document.getElementById('add-t')) document.getElementById('add-t').open = true;
+  mountMap();
 }
 document.addEventListener('focusout', () => setTimeout(() => { if (pending && !document.getElementById('app').contains(document.activeElement)) { pending = false; render(); } }, 0));
 window.addEventListener('hashchange', () => { pending = false; document.activeElement?.blur?.(); render(); window.scrollTo(0,0); });
@@ -639,7 +865,11 @@ document.addEventListener('click', async e => {
   else if (act === 'del' || act === 'del-t') {
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = '✕'; } }, 3000); return; }
     const id = b.closest('[data-id]').dataset.id;
-    await write(() => state.db.doc('assignments/' + id).delete(), 'Deleted');
+    await write(() => state.db.doc((act === 'del' ? 'assignments/' : 'travel/') + id).delete(), 'Deleted');
+  }
+  else if (act === 'map' || act === 'country') {
+    const name = b.dataset.v;
+    await setVisited(name, act === 'map' ? !countryStatus().visited.has(name) : false);
   }
   else if (act === 'cal-allow') calConnect();
   else if (act === 'reseed') {
@@ -649,6 +879,7 @@ document.addEventListener('click', async e => {
     catch(err){ toast('Couldn’t read ' + CSV_FILES[col] + '.'); }
   }
   else if (act === 'csv-a') saveCsv('Assignment Tracker - Assignments.csv', csvAssignments());
+  else if (act === 'csv-t') saveCsv('travel.csv', csvTravel());
 });
 document.addEventListener('change', async e => {
   const el = e.target, row = el.closest('.row[data-id]'); if (!row) return;
@@ -665,6 +896,21 @@ document.addEventListener('submit', async e => {
     const ok = await write(() => state.db.collection('assignments').add(data), 'Assignment added');
     if (ok) e.target.reset();
   }
+  if (e.target.id === 'form-c') {
+    const typed = v('nc-name').toLowerCase();
+    const name = (MAP.names.length ? MAP.names : SOVEREIGN).find(n => n.toLowerCase() === typed)
+      || [...detectCountries(v('nc-name'))][0];
+    if (!name) { toast('Pick a country from the list.'); return; }
+    if (countryStatus().visited.has(name)) { toast(name + ' is already on your map.'); return; }
+    const ok = await setVisited(name, true);
+    if (ok) e.target.reset();
+  }
+  if (e.target.id === 'form-t') {
+    const data = { trip: v('nt-trip'), category: v('nt-cat'), title: v('nt-title'), date: isoToUS(v('nt-date')), endDate: isoToUS(v('nt-end')),
+      time: v('nt-time'), arrival: v('nt-arr'), location: v('nt-loc'), details: v('nt-det'), order: nextOrder(state.t) };
+    const ok = await write(() => state.db.collection('travel').add(data), 'Added to ' + data.trip);
+    if (ok) e.target.reset();
+  }
   pending = false; render();
 });
 
@@ -673,6 +919,11 @@ const cell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.repla
 function csvAssignments(){
   const lines = [',,,,,,,', ',Assignment,Course,Due Date,Scheduled Completion Date,Submitted?,Points Earned,Points Possible'];
   for (const r of sortedA()) lines.push(['', r.assignment, r.course, r.due, r.scheduled, r.submitted ? 'TRUE' : 'FALSE', r.earned, r.possible].map(cell).join(','));
+  return lines.join('\n') + '\n';
+}
+function csvTravel(){
+  const lines = ['Trip,Category,Title,Date,End Date,Time,Arrival Time,Location,Details'];
+  for (const r of [...state.t].sort((a,b) => a.order - b.order)) lines.push([r.trip, r.category, r.title, r.date, r.endDate, r.time, r.arrival, r.location, r.details].map(cell).join(','));
   return lines.join('\n') + '\n';
 }
 async function saveCsv(filename, data){
@@ -687,7 +938,7 @@ const browserDownloads = { save({ filename, data }){
 } };
 
 /* ---------- CSV import (seeds the planner on first visit) ---------- */
-const CSV_FILES = { assignments: 'data/assignments.csv' };
+const CSV_FILES = { assignments: 'data/assignments.csv', travel: 'data/travel.csv' };
 function parseCsv(text){
   const rows = []; let row = [], f = '', q = false;
   for (let i = 0; i < text.length; i++){
@@ -711,6 +962,9 @@ const CSV_MAP = {
   assignments: (text) => csvRecords(text, 'Assignment').filter(r => r.Assignment).map((r, i) => ({
     assignment: r.Assignment, course: r.Course, due: r['Due Date'], scheduled: r['Scheduled Completion Date'],
     submitted: /^true$/i.test(r['Submitted?']), earned: r['Points Earned'], possible: r['Points Possible'], order: i + 1 })),
+  travel: (text) => csvRecords(text, 'Trip').filter(r => r.Trip || r.Title).map((r, i) => ({
+    trip: r.Trip, category: r.Category, title: r.Title, date: r.Date, endDate: r['End Date'], time: r.Time,
+    arrival: r['Arrival Time'], location: r.Location, details: r.Details, order: i + 1 })),
 };
 async function loadCsv(col){
   const res = await fetch(CSV_FILES[col], { cache: 'no-cache' });
@@ -754,17 +1008,17 @@ render();
   const db = localDb();
   state.db = db;
   // First visit in this browser: fill from the CSV files in the repo.
-  // Reload the assignments from the CSV once whenever the CSV in the repo is updated (bump SEED when you edit it).
-  const SEED = '2026-12-15';
+  // Reload assignments and trips from the CSVs once whenever they're updated in the repo (bump SEED when you edit them).
+  const SEED = '2026-12-15b';
   let seeded = null; try { seeded = localStorage.getItem('planner-seed'); } catch {}
-  for (const col of ['assignments']) {
+  for (const col of ['assignments', 'travel']) {
     if (db.has(col) && seeded === SEED) continue;
     try { db.replace(col, await loadCsv(col)); }
     catch (e) { if (location.protocol === 'file:') state.noDb = true; else toast('Couldn’t read ' + CSV_FILES[col] + '.'); }
   }
   const sub = (col, key) => db.collection(col).onSnapshot(snap => { state[key] = snap.docs.map(d => ({ id: d.id, ...d.data() })); state.ready[key] = true; render(); });
   try { localStorage.setItem('planner-seed', SEED); } catch {}
-  sub('assignments', 'a');
+  sub('assignments', 'a'); sub('travel', 't'); sub('countries', 'c');
 })();
 </script>
 
