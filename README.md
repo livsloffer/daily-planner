@@ -1,12 +1,11 @@
 # Olivia’s Daily Planner
 
-A static website: an assignment tracker, travel logistics with a world map, daily to-dos with a weekly habit tracker, a cleaning schedule, a reading log, a Sunday weekly reset, goals, and a 7‑day Google Calendar view.
+A static website: travel logistics with a world map, daily to-dos with a weekly habit tracker, a cleaning schedule, a Sunday weekly reset, goals, a 2026 Wrapped page, and a 7‑day Google Calendar view.
 
-- **Assignments and travel** load from `data/assignments.csv` and `data/travel.csv`. After that, your edits (checkboxes, points, new items, countries) are saved in that browser's local storage. When you update a CSV in the repo, change `SEED` near the bottom of `index.html` and every browser reloads both CSVs once.
-- **Reset from CSV** (on each page) reloads that section from its CSV, replacing edits made in the browser.
-- **Download CSV** saves the current data in the same layout as the CSVs. Commit it back to `data/` to share your edits across devices.
+- **Travel** loads from `data/travel.csv`. After that, your edits (new flights, stays, countries) are saved in that browser's local storage. When you update the CSV in the repo, change `SEED` near the bottom of `index.html` and every browser reloads it once.
+- **Reset from CSV** reloads the trips from the CSV, replacing edits made in the browser. **Download CSV** saves them in the same layout; commit it back to `data/` to share your edits across devices.
 - **2026 Wrapped** reads `data/wrapped/workouts.csv`, `books.csv` and `restaurants.csv` and works out the stats and callouts from them, so editing those files updates the page.
-- **To-dos, cleaning, books, weekly reset and goals** are checklists saved in the browser you use. The cleaning lists reset daily, weekly, monthly, every 3 months and yearly; habit and priority boxes reset every Monday.
+- **To-dos, cleaning, weekly reset and goals** are checklists saved in the browser you use. The cleaning lists reset daily, weekly, monthly, every 3 months and yearly; habit and priority boxes reset every Monday.
 
 ## Hosting on GitHub Pages
 

@@ -1,5 +1,9 @@
 Trip,Category,Title,Date,End Date,Time,Arrival Time,Location,Details
-Dominican Republic,Trip,Dominican Republic,11/11/2026,11/15/2026,,,"Cap Cana, Dominican Republic",
-Dominican Republic,Hotel,Sanctuary Cap Cana,11/11/2026,11/15/2026,,,"Cap Cana, Dominican Republic",
 Indiana for Christmas,Trip,Indiana for Christmas,12/22/2026,1/3/2027,,,"Indiana",Christmas with family
+Indiana for Christmas,Flight,AUS to DFW,12/22/2026,12/22/2026,6:00 AM,7:25 AM,"Dallas, TX",American
+Indiana for Christmas,Flight,DFW to FWA,12/22/2026,12/22/2026,8:30 AM,12:01 PM,"Fort Wayne, Indiana",American
+Indiana for Christmas,Flight,FWA to ORD,1/3/2027,1/3/2027,5:43 AM,6:00 AM,"Chicago, IL",American
+Indiana for Christmas,Flight,ORD to AUS,1/3/2027,1/3/2027,7:16 AM,10:10 AM,"Austin, TX",American
 New York,Trip,New York,1/22/2027,1/24/2027,,,"New York, NY",Gianna's birthday
+New York,Flight,AUS to JFK,1/22/2027,1/22/2027,5:06 PM,9:50 PM,"New York, NY",American
+New York,Flight,JFK to AUS,1/24/2027,1/24/2027,11:55 AM,3:23 PM,"Austin, TX",American

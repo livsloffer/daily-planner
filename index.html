@@ -315,13 +315,6 @@ const state = { a: [], t: [], ready: { a:false, t:false }, db: null, downloads: 
 function toast(msg){ const el = document.getElementById('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 3200); }
 
 /* ---------- derived ---------- */
-function assignStatus(r){
-  if (r.submitted) return 'done';
-  const d = parse(r.due); if (!d) return 'open';
-  const n = days(d);
-  return n < 0 ? 'late' : n <= 7 ? 'soon' : 'open';
-}
-const sortedA = () => [...state.a].sort((x,y) => (parse(x.due)-parse(y.due)) || (x.order-y.order));
 function tripsSorted(){
   const trips = state.t.filter(r => r.category === 'Trip').map(tr => {
     const s = parse(tr.date), e = parse(tr.endDate) || s;
@@ -341,14 +334,11 @@ function bar(title){
 }
 function loadingOr(key, html){
   if (state.noDb) return `<div class="empty">Your data couldn’t load. If you opened index.html straight from a folder, serve it instead (see README) or open the GitHub Pages site.</div>`;
-  if (!state.ready[key]) return `<div class="empty">Loading your ${key === 'a' ? 'assignments' : 'trips'}…</div>`;
+  if (!state.ready[key]) return `<div class="empty">Loading your trips…</div>`;
   return html;
 }
 
 function viewHome(){
-  const open = state.a.filter(r => !r.submitted);
-  const late = open.filter(r => assignStatus(r) === 'late');
-  const next = sortedA().filter(r => !r.submitted && assignStatus(r) !== 'late').slice(0,4);
   const trip = tripsSorted().find(t => t.when !== 'past');
   return `
   <header style="display:flex;flex-direction:column;gap:6px">
@@ -356,14 +346,6 @@ function viewHome(){
     <h1>Olivia’s Daily Planner</h1>
   </header>
   <nav class="doors">
-    <a class="door" href="#assignments">
-      <span class="eyebrow">Assignment tracker</span>
-      <div style="display:flex;align-items:baseline;gap:10px"><span class="big">${state.ready.a ? open.length : '–'}</span><span class="muted">left to submit${late.length ? ` · <span style="color:var(--late);font-weight:700">${late.length} past due</span>` : ''}</span></div>
-      ${!next.length && state.ready.a ? `<ul>${[...new Set(state.a.map(r => r.course))].sort().map(c => { const g = state.a.filter(r => r.course === c && num(r.earned) != null && num(r.possible) != null); const e = g.reduce((t,r) => t + num(r.earned), 0), p = g.reduce((t,r) => t + num(r.possible), 0); const pc = p ? e/p*100 : null;
-        return `<li><span><span class="dot" style="--cc:${cc(c)}"></span> ${esc(c)}</span><span class="mono muted">${pc == null ? '–' : (pc >= 90 ? 'A' : pc >= 80 ? 'B' : pc >= 70 ? 'C' : pc >= 60 ? 'D' : 'F') + ' · ' + pc.toFixed(1) + '%'}</span></li>`; }).join('')}</ul>` : ''}
-      <ul>${next.map(r => `<li><span><span class="dot" style="--cc:${cc(r.course)}"></span> ${esc(r.assignment)}</span><span class="mono muted">${esc(fmt(parse(r.due), {month:'short', day:'numeric'}))}</span></li>`).join('')}</ul>
-      <span class="go">Open assignments →</span>
-    </a>
     <a class="door" href="#travel">
       <span class="eyebrow">Travel logistics</span>
       ${trip ? `<div style="display:flex;align-items:baseline;gap:10px"><span class="big">${trip.when === 'now' ? 'Now' : days(trip.start)}</span><span class="muted">${trip.when === 'now' ? 'traveling' : days(trip.start) === 1 ? 'day until' : 'days until'} ${esc(trip.title)}</span></div>
@@ -469,94 +451,6 @@ function calInit(){
   gcal.timer = setInterval(() => { if (gcal.token) calFetch(); }, 300000);
 }
 
-function viewAssignments(){
-  const courses = [...new Set(state.a.map(r => r.course).filter(Boolean))].sort();
-  const list = sortedA().filter(r => (state.course === 'All' || r.course === state.course) &&
-    (state.status === 'all' || (state.status === 'done' ? r.submitted : !r.submitted)));
-  const open = state.a.filter(r => !r.submitted);
-  const late = open.filter(r => assignStatus(r) === 'late').length;
-  const week = open.filter(r => assignStatus(r) === 'soon').length;
-  const donePct = state.a.length ? Math.round((state.a.length - open.length) / state.a.length * 100) : 0;
-  const letter = p => p >= 90 ? 'A' : p >= 80 ? 'B' : p >= 70 ? 'C' : p >= 60 ? 'D' : 'F';
-
-  // groups
-  const groups = [];
-  for (const r of list){
-    const st = assignStatus(r), d = parse(r.due);
-    let key, label;
-    if (st === 'late'){ key = 'late'; label = 'Past due'; }
-    else { const m = mondayOf(d); key = +m; const n = Math.round((m - mondayOf(today))/DAY/7);
-      label = n === 0 ? 'This week' : n === 1 ? 'Next week' : n === -1 ? 'Last week' : 'Week of ' + fmt(m, {month:'short', day:'numeric'}); }
-    let g = groups.find(g => g.key === key); if (!g) groups.push(g = {key, label, rows: []}); g.rows.push(r);
-  }
-  if (state.status === 'done') groups.reverse();
-
-  const grades = courses.map(c => {
-    const g = state.a.filter(r => r.course === c && num(r.earned) != null && num(r.possible) != null);
-    const e = g.reduce((s,r) => s + num(r.earned), 0), p = g.reduce((s,r) => s + num(r.possible), 0);
-    const done = state.a.filter(r => r.course === c && r.submitted).length, all = state.a.filter(r => r.course === c).length;
-    return {c, pct: p ? e/p*100 : null, e, p, done, all};
-  });
-
-  const row = r => {
-    const st = assignStatus(r), d = parse(r.due), n = d ? days(d) : null;
-    const pill = st === 'late' ? `<span class="pill late">${-n} day${-n===1?'':'s'} late</span>`
-      : st === 'soon' ? `<span class="pill soon">${n === 0 ? 'Due today' : n === 1 ? 'Due tomorrow' : 'In ' + n + ' days'}</span>`
-      : st === 'done' ? `<span class="pill ok">Submitted</span>` : '';
-    return `<div class="row ${r.submitted ? 'done' : ''}" style="--cc:${cc(r.course)}" data-id="${esc(r.id)}">
-      <input type="checkbox" id="sub-${esc(r.id)}" data-act="submit" ${r.submitted ? 'checked' : ''} aria-label="Submitted: ${esc(r.assignment)}">
-      <div style="min-width:0;display:flex;flex-direction:column;gap:2px">
-        <label class="title" for="sub-${esc(r.id)}">${esc(r.assignment)}</label>
-        <div class="meta"><span class="course">${esc(r.course)}</span>${r.scheduled ? `<span>Planned ${esc(fmt(parse(r.scheduled)))}</span>` : ''}${pill}</div>
-      </div>
-      <div class="due">Due ${esc(fmt(d))}</div>
-      <div class="pts"><input id="earn-${esc(r.id)}" data-act="earned" inputmode="decimal" value="${esc(r.earned)}" placeholder="–" aria-label="Points earned"><span class="muted">/</span><input id="poss-${esc(r.id)}" data-act="possible" inputmode="decimal" value="${esc(r.possible)}" placeholder="–" aria-label="Points possible"></div>
-      <button class="x" data-act="del" title="Delete assignment" aria-label="Delete ${esc(r.assignment)}">✕</button>
-    </div>`;
-  };
-
-  return `${bar(`<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="reseed" data-v="assignments">Reset from CSV</button><button class="btn" data-act="csv-a" ${state.downloads ? '' : 'hidden'}>Download CSV</button></span>`)}
-  <header style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Fall 2026</span><h1>Assignment Tracker</h1></header>
-  ${loadingOr('a', `
-  <div class="stats">
-    <div class="stat"><b>${open.length}</b><small>left to submit</small></div>
-    <div class="stat"><b style="color:${late ? 'var(--late)' : 'inherit'}">${late}</b><small>past due</small></div>
-    <div class="stat"><b>${week}</b><small>due in the next 7 days</small></div>
-    <div class="stat"><b>${state.a.length - open.length}</b><small>submitted</small></div>
-  </div>
-  <section class="progress" aria-label="Semester progress">
-    <div class="progress-top"><span class="eyebrow">Semester progress</span><span class="muted" style="font-style:italic">${state.a.length - open.length} of ${state.a.length} assignments submitted</span></div>
-    <div><b>${donePct}%</b> <span class="muted">done with the semester</span></div>
-    <div class="track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${donePct}" aria-label="Semester progress"><div class="fill" style="width:${donePct}%"></div></div>
-  </section>
-  <section class="grades" aria-label="Points by course">${grades.map(g => `
-    <div class="grade" style="--cc:${cc(g.c)}">
-      <div class="grade-top"><h3><span class="dot"></span> ${esc(g.c)}</h3><span class="grade-score">${g.pct == null ? '' : `<span class="letter" aria-label="Letter grade ${letter(g.pct)}">${letter(g.pct)}</span>`}<span class="mono" style="font-weight:600">${g.pct == null ? '–' : g.pct.toFixed(1) + '%'}</span></span></div>
-      <div class="track"><div class="fill" style="width:${Math.min(100, g.pct || 0)}%"></div></div>
-      <small class="muted mono">${+g.e.toFixed(2)} / ${+g.p.toFixed(2)} pts · ${g.done}/${g.all} submitted</small>
-    </div>`).join('')}
-  </section>
-  <div class="filters" role="toolbar" aria-label="Filter assignments">
-    ${[['todo','To do'],['done','Submitted'],['all','All']].map(([k,l]) => `<button class="chip" data-act="status" data-v="${k}" aria-pressed="${state.status===k}">${l}</button>`).join('')}
-    <span class="sep"></span>
-    ${['All', ...courses].map(c => `<button class="chip" data-act="course" data-v="${esc(c)}" aria-pressed="${state.course===c}">${c==='All' ? '' : `<span class="dot" style="--cc:${cc(c)}"></span>`}${esc(c === 'All' ? 'All courses' : c)}</button>`).join('')}
-  </div>
-  ${groups.length ? groups.map(g => `<section class="group">
-    <div class="group-h ${g.key==='late' ? 'late' : ''}"><h3>${esc(g.label)}</h3><span class="muted" style="font-size:.85rem">${g.rows.length}</span></div>
-    <div class="rows">${g.rows.map(row).join('')}</div></section>`).join('')
-    : `<div class="empty">${state.a.length ? 'Nothing matches these filters.' : 'No assignments yet. Add your first one below.'}</div>`}
-  <details class="add" id="add-a">
-    <summary>Add an assignment</summary>
-    <form class="form" id="form-a">
-      <label style="grid-column:1/-1">Assignment<input id="na-name" required placeholder="e.g. Chapter 11 Problems"></label>
-      <label>Course<input id="na-course" list="course-list" required placeholder="Chemistry"><datalist id="course-list">${courses.map(c => `<option value="${esc(c)}">`).join('')}</datalist></label>
-      <label>Due date<input id="na-due" type="date" required></label>
-      <label>Planned to finish<input id="na-sched" type="date"></label>
-      <label>Points possible<input id="na-poss" inputmode="decimal" placeholder="10"></label>
-      <button class="btn primary" type="submit">Add assignment</button>
-    </form>
-  </details>`)}`;
-}
 
 function viewTravel(){
   const trips = tripsSorted();
@@ -576,7 +470,7 @@ function viewTravel(){
   };
   const tripNames = trips.map(t => t.trip);
   return `${bar(`<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-act="reseed" data-v="travel">Reset from CSV</button><button class="btn" data-act="csv-t" ${state.downloads ? '' : 'hidden'}>Download CSV</button></span>`)}
-  <header style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Fall 2026</span><h1>Travel Logistics</h1></header>
+  <header style="display:flex;flex-direction:column;gap:6px"><span class="eyebrow">Trips and flights</span><h1>Travel Logistics</h1></header>
   ${loadingOr('t', `
   ${viewWorld()}
   ${trips.length ? trips.map(t => {
@@ -638,6 +532,8 @@ function detectCountries(text){
   return found;
 }
 const slug = n => n.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase();
+// Countries you've been to on trips that aren't in data/travel.csv.
+const BEEN_TO = ['Dominican Republic'];
 function countryStatus(){
   const auto = new Map(); // name -> 'visited' | 'planned'
   for (const tr of tripsSorted()){
@@ -645,6 +541,7 @@ function countryStatus(){
     const text = [tr.trip, tr.title, tr.location, ...legsFor(tr.trip).map(l => l.location)].join(' | ');
     for (const c of detectCountries(text)) if (kind === 'visited' || !auto.has(c)) auto.set(c, kind);
   }
+  for (const c of BEEN_TO) if (!auto.has(c) || auto.get(c) === 'planned') auto.set(c, 'visited');
   const over = new Map(state.c.filter(r => r.name).map(r => [r.name, !!r.visited]));
   const visited = new Set(), planned = new Set();
   for (const [c, k] of auto) if (k === 'visited' && over.get(c) !== false) visited.add(c);
@@ -726,30 +623,26 @@ const periodKey = p => p === 'day' ? ymd(today) : p === 'week' ? ymd(mondayOf(to
   : p === 'quarter' ? today.getFullYear() + '-q' + (Math.floor(today.getMonth()/3) + 1) : p === 'year' ? String(today.getFullYear()) : '';
 const RESETS = { day:'Resets every day', week:'Resets every Monday', month:'Resets on the 1st of each month', quarter:'Resets every 3 months', year:'Resets each January' };
 const DOW = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
-const HABITS = ['Drink 8 glasses of water','Move for 30 minutes','Read 20 pages','Study for 1 hour','In bed by 11'];
+const HABITS = ['Floss','Exercise','Read','In bed by 9:30 PM'];
 const L = (id, title, per, items, o = {}) => ({ id, title, per, items, ...o });
 const LISTS = {
   todos: [
-    L('todo', 'To-dos', 'none', ['Answer pending emails','Pick up dry cleaning','Book holiday travel'], { clear: true, ph: 'Add a to-do' }),
-    L('daily', 'Every day', 'day', ['Make the bed','Take vitamins with breakfast','Check the assignment tracker','Plan tomorrow before bed'])
+    L('todo', 'To-dos', 'none', ['Answer pending emails','Pack for the holidays','Create a puppy supplies list'], { clear: true, ph: 'Add a to-do' }),
+    L('daily', 'Every day', 'day', ['Make the bed','Daily tidy','Plan tomorrow before bed'])
   ],
   cleaning: [
     L('c-day', 'Daily', 'day', ['Make the bed','Wash dishes and wipe counters','10-minute tidy','Take out trash if full']),
-    L('c-week', 'Weekly', 'week', ['Vacuum and mop floors','Clean bathroom: toilet, sink, mirror','Change bed sheets','Do laundry','Dust surfaces','Wipe kitchen appliances','Empty all trash cans','Water plants']),
-    L('c-month', 'Monthly', 'month', ['Clean inside the microwave','Clean out the fridge','Wipe baseboards and light switches','Wash bath mats and shower curtain','Descale kettle or coffee maker','Vacuum the couch','Clean mirrors and inside windows']),
+    L('c-week', 'Weekly', 'week', ['Vacuum and mop floors','Clean bathroom: toilet, sink, mirror','Change bed sheets','Do laundry','Wipe kitchen appliances','Empty all trash cans']),
+    L('c-month', 'Monthly', 'month', ['Clean inside the microwave','Clean out the fridge','Wash bath mats and shower curtain','Clean mirrors and inside windows']),
     L('c-quarter', 'Every season', 'quarter', ['Deep-clean the oven','Wash pillows and duvet','Rotate the mattress','Clean behind and under furniture','Declutter closet and donate']),
-    L('c-year', 'Once a year', 'year', ['Wash curtains','Deep-clean grout','Test smoke detector batteries','Clean out kitchen cabinets'])
-  ],
-  books: [
-    L('b-now', 'Reading now', 'none', [], { ph: 'Add a book you’re reading', book: true }),
-    L('b-want', 'Want to read', 'none', [], { ph: 'Add a book', book: true })
+    L('c-year', 'Once a year', 'year', ['Wash curtains','Clean out kitchen cabinets'])
   ],
   reset: [
-    L('r-sun', 'Sunday reset', 'week', ['Review next week’s calendar and due dates','Write the grocery list','Laundry and put it away','Reset the apartment (weekly cleaning list)','Pick top 3 priorities','Prep bag and outfits for Monday','Clear email inbox'])
+    L('r-sun', 'Sunday reset', 'week', ['Review next week’s calendar','Write the grocery list','Laundry and put it away','Reset the apartment (weekly cleaning list)','Pick top 3 priorities','Prep bag and outfits for Monday','Clear email inbox'])
   ],
   goals: [
-    L('g-year', 'Goals for the year', 'none', ['Finish the semester with all As','Go to Pilates 4 times a week','Read 20 books','Plan one big trip']),
-    L('g-month', 'This month’s steps', 'month', ['Study for finals a little every day','Book Pilates classes for the month','Pick next 2 books'])
+    L('g-year', 'Goals for the year', 'none', ['Go to Pilates 4 times a week','Read 20 books','Plan one big trip']),
+    L('g-month', 'This month’s steps', 'month', ['Book Pilates classes for the month','Pick next 2 books'])
   ]
 };
 const LKEY = 'planner-lists-v1';
@@ -801,16 +694,6 @@ function viewCleaning(){
   return page('Apartment', 'Cleaning Schedule', `<div class="stats">${LISTS.cleaning.map(l => { const [a,b] = lstats(l); return `<div class="stat"><b>${a} of ${b}</b><small>${esc(l.title.toLowerCase())}</small></div>`; }).join('')}</div>
   ${LISTS.cleaning.map(l => listCard(l, 'var(--c-microbiology)')).join('')}<p class="muted" style="font-style:italic;margin:0">Each list resets on its own schedule. Remove what doesn’t apply and add your own.</p>`);
 }
-function viewBooks(){
-  const yr = String(today.getFullYear());
-  const done = LISTS.books.flatMap(l => litems(l).filter(i => LS.c[i.id]).map(i => ({ ...i, when: String(LS.c[i.id]) }))).sort((a,b) => a.when < b.when ? 1 : -1);
-  const thisYr = done.filter(d => d.when.startsWith(yr)).length;
-  return page('Reading log', 'Books', `<div class="stats"><div class="stat"><b>${lstats(LISTS.books[0])[1]}</b><small>reading now</small></div><div class="stat"><b>${thisYr}</b><small>finished in ${yr}</small></div><div class="stat"><b>${done.length}</b><small>finished in all</small></div></div>
-  ${LISTS.books.map(l => listCard(l, 'var(--c-chemistry)')).join('')}
-  <section class="group"><div class="list-h"><h2>Finished</h2><span class="muted" style="font-style:italic">Tick a book above when you finish it</span></div><div class="rows">
-  ${done.map(i => `<div class="row li done" style="--cc:var(--c-chemistry)"><input type="checkbox" checked data-act="tick" data-k="${esc(i.id)}" aria-label="Unmark ${esc(i.t)}"><span class="title">${esc(i.t)}${/^\d{4}-\d{2}-\d{2}$/.test(i.when) ? ` <span class="muted" style="font-weight:400;font-style:italic">· ${esc(fmt(new Date(i.when + 'T00:00')))}</span>` : ''}</span><span></span></div>`).join('')
-    || `<div class="row li"><span></span><span class="muted" style="font-style:italic">No finished books yet.</span><span></span></div>`}</div></section>`);
-}
 function viewReset(){
   const wk = ymd(mondayOf(today));
   return page('Every Sunday', 'Weekly Reset', `${listCard(LISTS.reset[0], 'var(--c-anatomy)')}
@@ -824,14 +707,12 @@ function viewGoals(){
 function listDoors(){
   const [td, tn] = lstats(LISTS.todos[0]); const open = litems(LISTS.todos[0]).filter(i => !LS.c[lkey(LISTS.todos[0], i)]);
   const wkC = lstats(LISTS.cleaning[1]), dayC = lstats(LISTS.cleaning[0]);
-  const reading = litems(LISTS.books[0]).filter(i => !LS.c[i.id]);
   const rs = lstats(LISTS.reset[0]), gm = lstats(LISTS.goals[1]);
   const door = (href, eyebrow, big, label, lis, go) => `<a class="door" href="#${href}"><span class="eyebrow">${eyebrow}</span>
     <div style="display:flex;align-items:baseline;gap:10px"><span class="big">${big}</span><span class="muted">${label}</span></div>
     ${lis.length ? `<ul>${lis.map(([a,b]) => `<li><span>${esc(a)}</span><span class="mono muted">${esc(b || '')}</span></li>`).join('')}</ul>` : ''}<span class="go">${go} →</span></a>`;
   return door('todos', 'Daily to-dos', tn - td, 'left today', open.slice(0,4).map(i => [i.t]), 'Open to-dos')
     + door('cleaning', 'Cleaning schedule', `${wkC[0]}/${wkC[1]}`, 'weekly tasks done', [['Daily', `${dayC[0]}/${dayC[1]}`], ...LISTS.cleaning.slice(2,4).map(l => { const [a,b] = lstats(l); return [l.title, `${a}/${b}`]; })], 'Open cleaning')
-    + door('books', 'Books', reading.length, reading.length === 1 ? 'book on the go' : 'books on the go', reading.slice(0,3).map(i => [i.t]), 'Open books')
     + door('reset', 'Weekly reset', `${rs[0]}/${rs[1]}`, 'Sunday reset done', [1,2,3].map(n => LS.v['pri-' + ymd(mondayOf(today)) + '-' + n]).filter(Boolean).map(t => [t]), 'Open weekly reset')
     + (WR.status === 'idle' && loadWrapped(), door('wrapped', '2026 Wrapped', WR.status === 'ok' ? WR.w.length : '✦', WR.status === 'ok' ? 'workouts this year' : 'your year in review',
         WR.status === 'ok' ? [['Books finished', WR.b.length], ['New restaurants', WR.r.length], ['Top instructor', (tally(WR.w, x => x.Instructor)[0] || [''])[0]]] : [], 'Open Wrapped'))
@@ -959,7 +840,7 @@ function viewWrapped(){
   </section>
   <p class="muted" style="font-style:italic;margin:0">Built from the Wrapped CSVs in data/wrapped. Update those files and this page updates with them.</p>`;
 }
-const VIEWS = { home: viewHome, assignments: viewAssignments, travel: viewTravel, todos: viewTodos, wrapped: viewWrapped, cleaning: viewCleaning, books: viewBooks, reset: viewReset, goals: viewGoals };
+const VIEWS = { home: viewHome, travel: viewTravel, todos: viewTodos, wrapped: viewWrapped, cleaning: viewCleaning, reset: viewReset, goals: viewGoals };
 let pending = false;
 function currentView(){ const h = (location.hash || '').slice(1); return VIEWS[h] ? h : 'home'; }
 function render(){
@@ -986,12 +867,10 @@ const nextOrder = arr => arr.reduce((m,r) => Math.max(m, r.order || 0), 0) + 1;
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act;
-  if (act === 'status') { state.status = b.dataset.v; render(); }
-  else if (act === 'course') { state.course = b.dataset.v; render(); }
-  else if (act === 'del' || act === 'del-t') {
+  if (act === 'del-t') {
     if (!b.classList.contains('armed')) { b.classList.add('armed'); b.textContent = 'Delete?'; setTimeout(() => { if (b.isConnected) { b.classList.remove('armed'); b.textContent = '✕'; } }, 3000); return; }
     const id = b.closest('[data-id]').dataset.id;
-    await write(() => state.db.doc((act === 'del' ? 'assignments/' : 'travel/') + id).delete(), 'Deleted');
+    await write(() => state.db.doc('travel/' + id).delete(), 'Deleted');
   }
   else if (act === 'map' || act === 'country') {
     const name = b.dataset.v;
@@ -1004,24 +883,11 @@ document.addEventListener('click', async e => {
     try { state.db.replace(col, await loadCsv(col)); toast('Reloaded from ' + CSV_FILES[col]); }
     catch(err){ toast('Couldn’t read ' + CSV_FILES[col] + '.'); }
   }
-  else if (act === 'csv-a') saveCsv('Assignment Tracker - Assignments.csv', csvAssignments());
   else if (act === 'csv-t') saveCsv('travel.csv', csvTravel());
-});
-document.addEventListener('change', async e => {
-  const el = e.target, row = el.closest('.row[data-id]'); if (!row) return;
-  const id = row.dataset.id, act = el.dataset.act;
-  if (act === 'submit') await write(() => state.db.doc('assignments/' + id).update({ submitted: el.checked }), el.checked ? 'Marked as submitted' : 'Marked as not submitted');
-  if (act === 'earned' || act === 'possible') await write(() => state.db.doc('assignments/' + id).update({ [act]: el.value.trim() }), 'Points saved');
 });
 document.addEventListener('submit', async e => {
   e.preventDefault();
   const v = id => document.getElementById(id).value.trim();
-  if (e.target.id === 'form-a') {
-    const data = { assignment: v('na-name'), course: v('na-course'), due: isoToUS(v('na-due')), scheduled: isoToUS(v('na-sched')),
-      submitted: false, earned: '', possible: v('na-poss'), order: nextOrder(state.a) };
-    const ok = await write(() => state.db.collection('assignments').add(data), 'Assignment added');
-    if (ok) e.target.reset();
-  }
   if (e.target.id === 'form-c') {
     const typed = v('nc-name').toLowerCase();
     const name = (MAP.names.length ? MAP.names : SOVEREIGN).find(n => n.toLowerCase() === typed)
@@ -1042,11 +908,6 @@ document.addEventListener('submit', async e => {
 
 /* ---------- CSV export (same layout as the original files) ---------- */
 const cell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-function csvAssignments(){
-  const lines = [',,,,,,,', ',Assignment,Course,Due Date,Scheduled Completion Date,Submitted?,Points Earned,Points Possible'];
-  for (const r of sortedA()) lines.push(['', r.assignment, r.course, r.due, r.scheduled, r.submitted ? 'TRUE' : 'FALSE', r.earned, r.possible].map(cell).join(','));
-  return lines.join('\n') + '\n';
-}
 function csvTravel(){
   const lines = ['Trip,Category,Title,Date,End Date,Time,Arrival Time,Location,Details'];
   for (const r of [...state.t].sort((a,b) => a.order - b.order)) lines.push([r.trip, r.category, r.title, r.date, r.endDate, r.time, r.arrival, r.location, r.details].map(cell).join(','));
@@ -1064,7 +925,7 @@ const browserDownloads = { save({ filename, data }){
 } };
 
 /* ---------- CSV import (seeds the planner on first visit) ---------- */
-const CSV_FILES = { assignments: 'data/assignments.csv', travel: 'data/travel.csv' };
+const CSV_FILES = { travel: 'data/travel.csv' };
 function parseCsv(text){
   const rows = []; let row = [], f = '', q = false;
   for (let i = 0; i < text.length; i++){
@@ -1085,9 +946,6 @@ function csvRecords(text, firstCol){
   return rows.slice(h + 1).map(r => Object.fromEntries(head.map((k, i) => [k, (r[i] || '').trim()])));
 }
 const CSV_MAP = {
-  assignments: (text) => csvRecords(text, 'Assignment').filter(r => r.Assignment).map((r, i) => ({
-    assignment: r.Assignment, course: r.Course, due: r['Due Date'], scheduled: r['Scheduled Completion Date'],
-    submitted: /^true$/i.test(r['Submitted?']), earned: r['Points Earned'], possible: r['Points Possible'], order: i + 1 })),
   travel: (text) => csvRecords(text, 'Trip').filter(r => r.Trip || r.Title).map((r, i) => ({
     trip: r.Trip, category: r.Category, title: r.Title, date: r.Date, endDate: r['End Date'], time: r.Time,
     arrival: r['Arrival Time'], location: r.Location, details: r.Details, order: i + 1 })),
@@ -1134,17 +992,17 @@ render();
   const db = localDb();
   state.db = db;
   // First visit in this browser: fill from the CSV files in the repo.
-  // Reload assignments and trips from the CSVs once whenever they're updated in the repo (bump SEED when you edit them).
-  const SEED = '2026-12-15b';
+  // Reload trips from the CSV once whenever it's updated in the repo (bump SEED when you edit it).
+  const SEED = '2026-12-15c';
   let seeded = null; try { seeded = localStorage.getItem('planner-seed'); } catch {}
-  for (const col of ['assignments', 'travel']) {
+  for (const col of ['travel']) {
     if (db.has(col) && seeded === SEED) continue;
     try { db.replace(col, await loadCsv(col)); }
     catch (e) { if (location.protocol === 'file:') state.noDb = true; else toast('Couldn’t read ' + CSV_FILES[col] + '.'); }
   }
   const sub = (col, key) => db.collection(col).onSnapshot(snap => { state[key] = snap.docs.map(d => ({ id: d.id, ...d.data() })); state.ready[key] = true; render(); });
   try { localStorage.setItem('planner-seed', SEED); } catch {}
-  sub('assignments', 'a'); sub('travel', 't'); sub('countries', 'c');
+  sub('travel', 't'); sub('countries', 'c');
 })();
 </script>
 
